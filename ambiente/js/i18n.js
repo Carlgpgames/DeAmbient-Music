@@ -111,7 +111,22 @@ window.TEXTOS = {
     sinGaleria: 'No se pudo cargar la galería (sin conexión). Se reintentará.',
     sinVideo: 'No se encontró el video de este ambiente',
     descargandoVideo: function (p) { return 'Descargando a la TV… ' + p + ' %'; },
-    videoEnLinea: 'En línea (se descargará a la TV)'
+    videoEnLinea: 'En línea (se descargará a la TV)',
+    // Atenuación
+    atenuacion: 'Atenuación',
+    noche: 'Noche',
+    atenuarDeNoche: 'Atenuar de noche',
+    desde: 'Desde',
+    hasta: 'Hasta',
+    nivel: 'Nivel',
+    nivelNoche: 'Nivel nocturno',
+    nivelInactivo: 'Nivel sin uso',
+    sinUsarMando: 'Sin usar el mando',
+    despuesDe: 'Atenuar después de',
+    desactivada: 'Desactivada',
+    pantallaNegra: 'Pantalla negra',
+    minutos: function (n) { return n === 60 ? '1 h' : n + ' min'; },
+    porcentaje: function (p) { return p + ' %'; }
   },
   en: {
     dias: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
@@ -224,6 +239,21 @@ window.TEXTOS = {
     sinGaleria: 'Could not load the gallery (no connection). Retrying.',
     sinVideo: 'The video for this ambience was not found',
     descargandoVideo: function (p) { return 'Downloading to the TV… ' + p + '%'; },
-    videoEnLinea: 'Streaming (will be saved to the TV)'
+    videoEnLinea: 'Streaming (will be saved to the TV)',
+    // Dimming
+    atenuacion: 'Dimming',
+    noche: 'Night',
+    atenuarDeNoche: 'Dim at night',
+    desde: 'From',
+    hasta: 'Until',
+    nivel: 'Level',
+    nivelNoche: 'Night level',
+    nivelInactivo: 'Idle level',
+    sinUsarMando: 'Without using the remote',
+    despuesDe: 'Dim after',
+    desactivada: 'Off',
+    pantallaNegra: 'Black screen',
+    minutos: function (n) { return n === 60 ? '1 h' : n + ' min'; },
+    porcentaje: function (p) { return p + '%'; }
   }
 };

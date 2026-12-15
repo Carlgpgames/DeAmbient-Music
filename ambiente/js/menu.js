@@ -65,7 +65,11 @@
     cuadro: '<rect x="4" y="3" width="16" height="18" rx="1"/><rect x="7.5" y="6.5" width="9" height="11"/>',
     galeria: '<rect x="2" y="6" width="6" height="9" rx=".5"/><rect x="9.5" y="4" width="5" height="13" rx=".5"/><rect x="16" y="7" width="6" height="8" rx=".5"/><path d="M2 20.5h20"/>',
     paspartu: '<rect x="3" y="3" width="18" height="18" rx="1"/><rect x="8" y="8" width="8" height="8"/>',
-    editar: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'
+    editar: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    atenuacion: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+    luna: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    brillo: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    inactivo: '<path d="M6 3h12M6 21h12M7 3v3.5L12 12l-5 5.5V21M17 3v3.5L12 12l5 5.5V21"/>'
   };
 
   function svg(nombre) {
@@ -126,6 +130,42 @@
       accion: function () { App.setReloj(clave, !App.reloj()[clave]); } });
   }
 
+  // ---------- Atenuación ----------
+  // Hora en el formato del reloj: 23.5 → "23:30" (24 h) o "11:30 p. m." (12 h).
+  function textoHora(t, h) {
+    var hh = Math.floor(h), mm = (h - hh) ? '30' : '00';
+    if (App.reloj().tipo !== 'digital12') return (hh < 10 ? '0' : '') + hh + ':' + mm;
+    return (hh % 12 || 12) + ':' + mm + ' ' + (hh < 12 ? t.am : t.pm);
+  }
+
+  function textoAtenuacion(t, clave, v) {
+    if (clave === 'desde' || clave === 'hasta') return textoHora(t, v);
+    if (clave === 'minutos') return v ? t.minutos(v) : t.desactivada;
+    return t.porcentaje(v);
+  }
+
+  // Lista de opciones con ✓ para un ajuste de atenuación; los niveles se ven en vivo al recorrerlos.
+  function opcionesAtenuacion(clave) {
+    var t = App.t(), esNivel = clave === 'nivelNoche' || clave === 'nivelInactivo';
+    App.OPCIONES_ATENUACION[clave].forEach(function (op) {
+      items.push({
+        texto: textoAtenuacion(t, clave, op),
+        detalle: clave === 'nivelInactivo' && op === 0 ? t.pantallaNegra : null,
+        marcado: App.atenuacion()[clave] === op,
+        previa: esNivel ? function () { App.previewAtenuacion(clave, op); } : null,
+        accion: function () { App.setAtenuacion(clave, op); }
+      });
+    });
+  }
+
+  // Resumen para la raíz: "Noche · 10 min", o "Desactivada" si no hay nada activo.
+  function resumenAtenuacion(t) {
+    var a = App.atenuacion(), partes = [];
+    if (a.noche) partes.push(t.noche);
+    if (a.minutos) partes.push(t.minutos(a.minutos));
+    return partes.join(' · ') || t.desactivada;
+  }
+
   // Lista de un grupo de ambientes.
   function nivelGrupo(grupo) {
     return function (t) {
@@ -161,6 +201,7 @@
       items.push({ texto: t.musica, icono: 'musica', valor: nombreMusica(t), sub: 'musica' });
       items.push({ seccion: t.seccionAjustes });
       items.push({ texto: t.relojClima, icono: 'reloj', valor: t.opciones.tipo[r.tipo], sub: 'reloj' });
+      items.push({ texto: t.atenuacion, icono: 'atenuacion', valor: resumenAtenuacion(t), sub: 'atenuacion' });
       items.push({ texto: t.ubicacion, icono: 'ubicacion', valor: App.ubicacion().nombre, sub: 'ubicacion' });
       items.push({ texto: t.idioma, icono: 'idioma', valor: t.nombreIdioma, sub: 'idioma' });
       return t.menu;
@@ -362,6 +403,27 @@
       items.forEach(function (it, i) { it.detalle = t.detalleDiseno[App.OPCIONES_RELOJ.diseno[i]]; });
       return t.disenoClima;
     },
+
+    atenuacion: function (t) {
+      var a = App.atenuacion();
+      items.push({ seccion: t.noche });
+      items.push({ texto: t.atenuarDeNoche, icono: 'luna', interruptor: a.noche,
+        accion: function () { App.setAtenuacion('noche', !App.atenuacion().noche); } });
+      [['desde', t.desde, 'reloj'], ['hasta', t.hasta, 'reloj'], ['nivelNoche', t.nivel, 'brillo']].forEach(function (f) {
+        items.push({ texto: f[1], icono: f[2], valor: a.noche ? textoAtenuacion(t, f[0], a[f[0]]) : '—',
+          sub: a.noche ? 'atenuacion:' + f[0] : null, accion: a.noche ? null : function () {} });
+      });
+      items.push({ seccion: t.sinUsarMando });
+      items.push({ texto: t.despuesDe, icono: 'inactivo', valor: textoAtenuacion(t, 'minutos', a.minutos), sub: 'atenuacion:minutos' });
+      items.push({ texto: t.nivel, icono: 'brillo', valor: a.minutos ? textoAtenuacion(t, 'nivelInactivo', a.nivelInactivo) : '—',
+        sub: a.minutos ? 'atenuacion:nivelInactivo' : null, accion: a.minutos ? null : function () {} });
+      return t.atenuacion;
+    },
+    'atenuacion:desde': function (t) { opcionesAtenuacion('desde'); return t.desde; },
+    'atenuacion:hasta': function (t) { opcionesAtenuacion('hasta'); return t.hasta; },
+    'atenuacion:nivelNoche': function (t) { opcionesAtenuacion('nivelNoche'); return t.nivelNoche; },
+    'atenuacion:minutos': function (t) { opcionesAtenuacion('minutos'); return t.despuesDe; },
+    'atenuacion:nivelInactivo': function (t) { opcionesAtenuacion('nivelInactivo'); return t.nivelInactivo; },
 
     ubicacion: function (t) {
       itemsBusqueda('ciudad', t, itemCiudad);
@@ -757,10 +819,15 @@
     programarCierre();
   }
 
+  function restaurarPrevias() {
+    App.restaurarReloj();
+    App.restaurarAtenuacion();
+  }
+
   function cerrar() {
     if (!abierto) return;
     abierto = false;
-    App.restaurarReloj();
+    restaurarPrevias();
     var input = $('buscar');
     if (input) input.blur();
     menu.classList.remove('abierto');
@@ -794,7 +861,7 @@
     if (pila.length === 1) { cerrar(); return; }
     var origen = pila.pop();
     var claveOrigen = claves.pop();
-    App.restaurarReloj(); // descarta una vista previa que no se confirmó con OK
+    restaurarPrevias(); // descarta una vista previa que no se confirmó con OK
     construir();
     foco = 0;
     lista.scrollTop = 0;

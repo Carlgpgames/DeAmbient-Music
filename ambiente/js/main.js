@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.8.0';
+  var VERSION = '1.8.1';
   var S = window.AMBIENTE || {};
   var $ = function (id) { return document.getElementById(id); };
 
@@ -48,12 +48,58 @@
     return out;
   }
 
+  // Atenuación de noche y por inactividad. Los valores de settings.js son los predeterminados;
+  // lo elegido en el menú se guarda y manda. Horas en múltiplos de 0.5 (23.5 = 23:30), niveles en %.
+  var HORAS = [], NIVELES_NOCHE = [], NIVELES_INACTIVO = [];
+  for (var hh = 0; hh < 24; hh += 0.5) HORAS.push(hh);
+  for (var nn = 10; nn <= 80; nn += 5) NIVELES_NOCHE.push(nn);
+  for (var ni = 0; ni <= 50; ni += 5) NIVELES_INACTIVO.push(ni);
+  var OPCIONES_ATENUACION = {
+    desde: HORAS,
+    hasta: HORAS,
+    nivelNoche: NIVELES_NOCHE,
+    minutos: [0, 5, 10, 15, 30, 60],   // 0 = sin atenuar por inactividad
+    nivelInactivo: NIVELES_INACTIVO     // 0 = pantalla negra
+  };
+  // Los valores de settings.js se ajustan a la opción más cercana del menú (así siempre hay ✓).
+  function masCercano(lista, v) {
+    var mejor = lista[0];
+    lista.forEach(function (op) { if (Math.abs(op - v) < Math.abs(mejor - v)) mejor = op; });
+    return mejor;
+  }
+  function atenuacionPorDefecto() {
+    var num = function (v) { return typeof v === 'number' && isFinite(v); };
+    var O = OPCIONES_ATENUACION;
+    var hora = function (v) { return masCercano(HORAS, ((v % 24) + 24) % 24); };
+    var hay = num(S.nocheDesde) && num(S.nocheHasta);
+    return {
+      noche: hay,
+      desde: hay ? hora(S.nocheDesde) : 23,
+      hasta: hay ? hora(S.nocheHasta) : 7,
+      // 0 o sin definir = 35 %, como antes (`S.brilloNoche || 0.35`)
+      nivelNoche: masCercano(O.nivelNoche, S.brilloNoche > 0 && num(S.brilloNoche) ? S.brilloNoche * 100 : 35),
+      minutos: num(S.minutosInactividad) && S.minutosInactividad > 0 ? masCercano(O.minutos.slice(1), S.minutosInactividad) : 0,
+      nivelInactivo: masCercano(O.nivelInactivo, num(S.brilloInactivo) ? S.brilloInactivo * 100 : 15)
+    };
+  }
+  function leerAtenuacion() {
+    var def = atenuacionPorDefecto(), g = leer('atenuacion', {}) || {};
+    var out = {};
+    for (var k in def) {
+      var v = g[k];
+      var valido = k === 'noche' ? typeof v === 'boolean' : OPCIONES_ATENUACION[k].indexOf(v) >= 0;
+      out[k] = valido ? v : def[k];
+    }
+    return out;
+  }
+
   var estado = {
     reloj: leerReloj(),
     idioma: leer('idioma', S.idioma === 'en' ? 'en' : 'es'),
     escena: leer('escena', S.escenaInicial || 'aurora'),
     ubicacion: leer('ubicacion', { nombre: S.ciudad, lat: S.latitud, lon: S.longitud }),
     brillo: (function (b) { return typeof b === 'number' && b >= 0.2 && b <= 1 ? b : 1; })(leer('brillo', 1)),
+    atenuacion: leerAtenuacion(),
     misAmbientes: (function (a) { return Array.isArray(a) ? a : []; })(leer('misAmbientes', [])),
     panelVisible: true
   };
@@ -769,17 +815,17 @@
 
   // ---------- Brillo, noche e inactividad ----------
   function esNoche() {
-    var h = new Date().getHours();
-    var desde = S.nocheDesde, hasta = S.nocheHasta;
-    if (typeof desde !== 'number' || typeof hasta !== 'number') return false;
-    return desde > hasta ? (h >= desde || h < hasta) : (h >= desde && h < hasta);
+    var a = estado.atenuacion;
+    if (!a.noche) return false;
+    var d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+    return a.desde > a.hasta ? (h >= a.desde || h < a.hasta) : (h >= a.desde && h < a.hasta);
   }
 
   var inactivo = false, temporizadorInactividad = null;
   function reiniciarInactividad() {
     clearTimeout(temporizadorInactividad);
-    var min = S.minutosInactividad;
-    if (typeof min !== 'number' || min <= 0) return;
+    var min = estado.atenuacion.minutos;
+    if (!min) { inactivo = false; return; }
     temporizadorInactividad = setTimeout(function () {
       inactivo = true;
       if (window.Menu) window.Menu.cerrar();
@@ -787,9 +833,16 @@
     }, min * 60 * 1000);
   }
 
+  // previaBrillo: { nivelNoche } o { nivelInactivo } en %, un nivel que se ve sin guardarlo
+  // mientras se recorren las opciones del menú.
+  var previaBrillo = null;
   function aplicarBrillo() {
-    var b = estado.brillo * (esNoche() ? (S.brilloNoche || 0.35) : 1);
-    if (inactivo) b = Math.min(b, typeof S.brilloInactivo === 'number' ? S.brilloInactivo : 0.15);
+    var a = estado.atenuacion, p = previaBrillo || {};
+    var b = estado.brillo;
+    if (p.nivelNoche !== undefined) b *= p.nivelNoche / 100;
+    else if (esNoche()) b *= a.nivelNoche / 100;
+    if (p.nivelInactivo !== undefined) b = Math.min(b, p.nivelInactivo / 100);
+    else if (inactivo) b = Math.min(b, a.nivelInactivo / 100);
     var op = (1 - b).toFixed(2);
     if ($('atenuador').style.opacity !== op) $('atenuador').style.opacity = op;
   }
@@ -852,6 +905,26 @@
     encuadrar: encuadrar,
     restaurarReloj: function () {
       if (relojVisible !== estado.reloj) aplicarReloj();
+    },
+    OPCIONES_ATENUACION: OPCIONES_ATENUACION,
+    atenuacion: function () { return estado.atenuacion; },
+    setAtenuacion: function (clave, valor) {
+      estado.atenuacion[clave] = valor;
+      guardar('atenuacion', estado.atenuacion);
+      previaBrillo = null;
+      if (clave === 'minutos') reiniciarInactividad();
+      aplicarBrillo();
+    },
+    // Muestra un nivel sin guardarlo (al recorrer opciones en el menú): clave 'nivelNoche' o 'nivelInactivo'.
+    previewAtenuacion: function (clave, valor) {
+      previaBrillo = {};
+      previaBrillo[clave] = valor;
+      aplicarBrillo();
+    },
+    restaurarAtenuacion: function () {
+      if (!previaBrillo) return;
+      previaBrillo = null;
+      aplicarBrillo();
     },
     misAmbientes: function () { return estado.misAmbientes; },
     MODOS: MODOS,

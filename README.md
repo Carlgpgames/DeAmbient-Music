@@ -3,7 +3,7 @@
 **An open-source replacement for Samsung's discontinued Ambient Mode, for The Frame and other Tizen TVs.**
 **Un reemplazo de código abierto para el Modo Ambiente que Samsung dejó de ofrecer, para The Frame y otras TV Tizen.**
 
-![Version](https://img.shields.io/badge/version-1.8.0-blue) ![Tizen](https://img.shields.io/badge/Tizen-5.5%20%7C%206.5-1428a0) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![Version](https://img.shields.io/badge/version-1.8.1-blue) ![Tizen](https://img.shields.io/badge/Tizen-5.5%20%7C%206.5-1428a0) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 [English](#english) · [Español](#español)
 
@@ -21,7 +21,7 @@
 | ![Weather column with a 5-day forecast](docs/screenshots/weather-column.jpg) | ![Weather layout menu with live preview](docs/screenshots/menu-weather-layout.jpg) |
 | ![Art group](docs/screenshots/menu-art.jpg) | ![Create an ambience: choose photos and videos from a USB stick](docs/screenshots/menu-create.jpg) |
 | ![Create an ambience: full screen, framed or gallery wall](docs/screenshots/menu-frame-style.jpg) | ![Clock style menu with live preview](docs/screenshots/menu-clock-styles.jpg) |
-| ![Music menu: radio search and stations](docs/screenshots/menu-music.jpg) | |
+| ![Music menu: radio search and stations](docs/screenshots/menu-music.jpg) | ![Dimming menu: night schedule and level, and dimming when idle](docs/screenshots/menu-dimming.jpg) |
 
 ---
 
@@ -29,7 +29,7 @@
 
 DeAmbient Mode is a regular TV app (it does not use Art Mode) that turns the screen into a calm ambient display: a looping nature video, a clock, the date, the weather and, if you want, background music. Everything is controlled with the TV remote.
 
-**Current version: 1.8.0** · Tested on Samsung The Frame 32" (QN32LS03BB, Tizen 6.5) and 43" (QN43LS03TA, 2020, Tizen 5.5).
+**Current version: 1.8.1** · Tested on Samsung The Frame 32" (QN32LS03BB, Tizen 6.5) and 43" (QN43LS03TA, 2020, Tizen 5.5).
 
 ### Features
 
@@ -55,7 +55,7 @@ DeAmbient Mode is a regular TV app (it does not use Art Mode) that turns the scr
   - Internet radio: 12 built-in stations (SomaFM, Radio Paradise, Radio Swiss Jazz/Classic, lo-fi…) plus a worldwide station search powered by [Radio Browser](https://www.radio-browser.info).
   - Your MP3s: play any folder from a USB drive (MP3, M4A, AAC, OGG, WAV, FLAC).
   - The last choice resumes when the app opens.
-- **Brightness**: adjust with ▲/▼, automatic night dimming (23:00–07:00) and dimming after 10 minutes without using the remote.
+- **Brightness and dimming**: adjust with ▲/▼, automatic night dimming (23:00–07:00 by default) and dimming after 10 minutes without using the remote. Both are configurable from the menu (**Dimming**: hours, level, delay and level when idle; 0 % = black screen).
 - **Burn-in care**: the clock shifts a few pixels every minute.
 - **English and Spanish** interface.
 
@@ -101,7 +101,7 @@ The app then appears in the TV's app list as **Ambiente**.
 ### Customize
 
 - `ambiente/data/catalogo.js`: the video ambiences (Pixabay links, credits, names). TVs fetch the latest version from GitHub.
-- `ambiente/js/settings.js`: default city, night hours, inactivity timeout, galleries (add your own NASA or Cleveland searches), quick cities and radio stations.
+- `ambiente/js/settings.js`: default city, default night hours and inactivity timeout (changeable from the menu), galleries (add your own NASA or Cleveland searches), quick cities and radio stations.
 - Everything chosen from the menu is saved on the TV.
 - Preview on your PC: `node tools/serve.js` → http://localhost:5180 (arrow keys, Enter and Esc act as the remote).
 
@@ -140,7 +140,7 @@ Forks and pull requests are welcome: new clock styles, ambiences, translations, 
 
 DeAmbient Mode es una app normal de la TV (no usa el Modo Arte) que convierte la pantalla en un ambiente tranquilo: un video de naturaleza en bucle, reloj, fecha, clima y, si quieres, música de fondo. Todo se maneja con el control remoto.
 
-**Versión actual: 1.8.0** · Probada en Samsung The Frame de 32" (QN32LS03BB, Tizen 6.5) y 43" (QN43LS03TA, 2020, Tizen 5.5).
+**Versión actual: 1.8.1** · Probada en Samsung The Frame de 32" (QN32LS03BB, Tizen 6.5) y 43" (QN43LS03TA, 2020, Tizen 5.5).
 
 ### Funciones
 
@@ -166,7 +166,7 @@ DeAmbient Mode es una app normal de la TV (no usa el Modo Arte) que convierte la
   - Radio por internet: 12 radios incluidas (SomaFM, Radio Paradise, Radio Swiss Jazz/Classic, lo-fi…) y un buscador de radios de todo el mundo con [Radio Browser](https://www.radio-browser.info).
   - Tus MP3: reproduce cualquier carpeta de una memoria USB (MP3, M4A, AAC, OGG, WAV, FLAC).
   - La última elección vuelve a sonar al abrir la app.
-- **Brillo**: se ajusta con ▲/▼, se atenúa solo de noche (23:00–07:00) y tras 10 minutos sin usar el control.
+- **Brillo y atenuación**: se ajusta con ▲/▼, se atenúa solo de noche (23:00–07:00 por defecto) y tras 10 minutos sin usar el control. Ambos se configuran desde el menú (**Atenuación**: horario, nivel, tiempo y nivel sin uso; 0 % = pantalla negra).
 - **Cuidado de la pantalla**: el reloj se desplaza unos píxeles cada minuto.
 - Interfaz en **español e inglés**.
 
@@ -212,7 +212,7 @@ La app aparece en la lista de apps de la TV como **Ambiente**.
 ### Personalizar
 
 - `ambiente/data/catalogo.js`: los ambientes de video (enlaces de Pixabay, créditos, nombres). Las TV buscan la última versión en GitHub.
-- `ambiente/js/settings.js`: ciudad inicial, horario nocturno, tiempo de inactividad, galerías (puedes sumar tus propias búsquedas de la NASA o de Cleveland), ciudades rápidas y radios.
+- `ambiente/js/settings.js`: ciudad inicial, horario nocturno y tiempo de inactividad por defecto (se cambian desde el menú), galerías (puedes sumar tus propias búsquedas de la NASA o de Cleveland), ciudades rápidas y radios.
 - Todo lo que eliges en el menú queda guardado en la TV.
 - Vista previa en la PC: `node tools/serve.js` → http://localhost:5180 (las flechas, Enter y Esc hacen de control remoto).
 

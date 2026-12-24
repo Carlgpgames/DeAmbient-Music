@@ -1,176 +1,98 @@
-# DeAmbient Music für gserver
+# DeAmbient Music setup guide
 
-Die zweite App hat die ID `AmbMusic01.DeAmbientMusic`. Das Original
-`AmbFrame01.Ambiente` bleibt mit eigenem Speicher erhalten. Die zweite App
-startet auf Deutsch mit einer Landschaftsgalerie, Uhr oben links und Wetter
-aus. Bei Bedarf unter Ort die Stadt einstellen und Wetter einschalten.
-Bilder behalten das Seitenverhältnis. Die Galerie nutzt die volle Bildfläche
-mit weichen Rändern, wenn das Format vom TV abweicht.
+This guide describes version 1.10.2. The app can run as a standalone art display. Music Assistant metadata requires a local bridge and a personalized build.
 
-## Version 1.10.2
+## Install or update
 
-Mit Apps2Samsung die Datei `DeAmbient-Music-1.10.2.wgt` als Update installieren.
-Falls Apps2Samsung selbst signiert, dasselbe Profil wie bei 1.10.1 verwenden.
-Die bisherige Installation beibehalten, damit der lokale Speicher erhalten bleibt.
-Die vorige Version liegt unter `build/archive/DeAmbient-Music-1.10.1.wgt`.
+Install the WGT with Apps2Samsung or the Tizen development tools. Enable developer mode on the TV and authorize the IP address of the device performing the installation.
 
-### Einstellungen je Szene
+Keep the same app ID and signing profile for updates. Do not uninstall the existing app if you want to retain its settings. The original DeAmbient Mode app has a separate ID and can remain installed.
 
-Mit Rechts das Menü öffnen und unter **Szenen** die gewünschte Szene auswählen.
-Unter **Nur für diese Szene** stehen der Szenenname, Music Assistant und Bild je
-Szene. Die Zuordnung bleibt auch in Untermenüs sichtbar. Alle Werke derselben
-Galerie teilen sich die Einstellungen.
+## Music Assistant bridge
 
-* Music Assistant speichert Ein/Aus, Modus, Player, Anzeige bei Titelwechsel,
-  Dauer, Cover, Fortschritt, Transparenz, Grösse und Serveradresse unter
-  `ambiente.nowPlaying.<Szenen-ID>`. Ohne eigenen Eintrag gelten die bisherigen
-  Werte aus `ambiente.nowPlaying`. Auf neuen Installationen ist die Anzeige aus.
-  Ein Szenenwechsel sendet keine Wiedergabebefehle.
-* Die Bildwerte stehen in `ambiente.imagen.<Szenen-ID>`.
-  Bildwerte zurücksetzen berührt Music Assistant nicht. Das Löschen einer eigenen
-  Szene entfernt beide Einträge. Uhr, Wetter, Ort, Sprache und interne Musik
-  gelten weiterhin für die ganze App.
+The Python bridge reads player and queue metadata from Music Assistant and relays it to the TV over an authenticated WebSocket. It caches up to twelve cover images and has no playback or volume-control endpoints.
 
-### Helligkeit nach dem Update
+The current source and Compose file include deployment defaults. Adjust them for your network before building or starting a bridge.
 
-Version 1.10.2 verwendet die gespeicherte Helligkeit der aktiven Szene.
-Die App ignoriert alte Werte der Raumlichtautomatik und lässt sie beim
-nächsten Speichern der Bildwerte weg. Die Tasten Hoch und Runter ändern die
-Helligkeit um zehn Prozentpunkte. Unter **Bild je Szene → Dimmung** bleiben
-die Nachtzeiten und die Dimmung bei Inaktivität einstellbar.
+1. In `bridge/server.py`, set `BASE` to your Music Assistant HTTP address. Host networking in Compose allows a bridge on the same server to use the loopback address.
+2. Set `BIND` and `TV` in `bridge/compose.yaml` to your server's LAN address and your TV's address.
+3. Place a Music Assistant access token in `~/.local/share/deambient/ma.token`. This file is mounted into the bridge and is never included in the TV package.
+4. Generate a private reader key for the TV and protect both files.
 
-### Weitere Bildfunktionen
+```bash
+mkdir -p ~/.local/share/deambient
+chmod 700 ~/.local/share/deambient
+openssl rand -hex 32 > ~/.local/share/deambient/tv.key
+chmod 600 ~/.local/share/deambient/tv.key ~/.local/share/deambient/ma.token
+docker compose -f bridge/compose.yaml up -d --build
+```
 
-* **Einstellungen → Bild je Szene → Bildwechsel** ist bei Galerien und
-  Fotoszenen sichtbar. Hoch und runter wählen, OK speichert. Zur Wahl stehen
-  10, 15, 30, 60 und 90 Sekunden, 2, 3, 5, 10, 15, 30 und 60 Minuten sowie
-  Aus. Die Zeit beginnt nach dem Laden. Aus hält das Bild bis zum Verlassen
-  der Szene fest. Videos behalten ihre eigene Laufzeit. Bei mehreren Rahmen
-  wechselt jeweils ein Bild, wenn weitere Bilder vorhanden sind.
-* Der Farbtest mit **Sättigung 0 %** sollte ein farbiges Bild schwarzweiss
-  zeigen. Zum Testen des Farbtons die Sättigung wieder auf 100 % stellen
-  und beispielsweise +120° wählen. Neutral sind 0° und 100 %.
-  Die App zeichnet die Farben in die Bildfläche. Für Fotos gibt es eine
-  alternative Pixelberechnung. Ohne Canvas-Filter bei Videos oder bei
-  geschützten Bilddaten bleibt die direkte Filterung des Elements.
-* Das Symbol ist als PNG in 117 × 117 Pixeln mit neuem Namen im Manifest
-  hinterlegt. Das bisherige 1.9.0-Paket liegt im Build-Archiv.
-* **Interne Musik** schaltet Radio und USB am TV separat frei. Nach dem Update
-  bleibt diese Funktion auch bei einem zuvor gespeicherten Sender zunächst aus.
-  Die Music-Assistant-Anzeige arbeitet unabhängig davon.
-* **Einstellungen → Bild je Szene** zeigt die aktive Szene. Hoch und runter
-  zeigen eine Vorschau, OK speichert, Zurück verwirft die Vorschau.
-  Helligkeit (20–100 %), Farbton (−180° bis +180°), Sättigung (0–200 %),
-  Kontrast (50–150 %), Dimmung mit Nacht- und Ruhezeiten sowie der Verlauf
-  werden unter `ambiente.imagen.<Szenen-ID>` im TV gespeichert.
-* **Verlauf unten** ist zunächst aus. Stärke und Höhe sind von 5 bis 100 %
-  wählbar. 55 % Stärke und 60 % Höhe entsprechen dem alten Verlauf.
-* Die Helligkeitstasten im Bild gelten ebenfalls für die aktuelle Szene.
-  Die bisherigen globalen Helligkeits- und Dimmwerte aus 1.8.1 dienen als
-  Startwerte. Eine Galerie teilt sich ein Profil für alle ihre Bilder.
-  **Bildwerte zurücksetzen** betrifft nur die aktive Szene.
-* Für das Symbol bei Bedarf `node tools/make-icon.js` ausführen.
-  Das bisherige Paket liegt in `build/archive/DeAmbient-Music-1.8.1.wgt`.
+The bridge listens on port 18765. Restrict access to the TV using your host firewall. It also checks the source IP, Origin and reader key. The WebSocket connection is unencrypted and intended for a trusted LAN.
 
-## Installation und Bedienung
+Set the bridge address in `ambiente/js/now-playing.js` before building, or through the Music Assistant menu after installation. The current address validator accepts IPv4 addresses in the 192.168.1.0/24 subnet. Adapt `validServer()` if your network uses a different subnet.
 
-1. Auf dem Smartphone in der Dateien-App über SMB mit `192.168.1.31` als
-   `carlo` verbinden. In `carlo/Downloads` die Datei `DeAmbient-Music.wgt`
-   lokal speichern. Das Paket enthält einen privaten Leseschlüssel. Bitte privat halten.
-2. In [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) den TV
-   `192.168.1.141` und die eigene WGT wählen. Als Entwickler-IP am TV für
-   diesen Weg die vom Smartphone angezeigte IP verwenden. Bei Updates dasselbe
-   Signaturprofil behalten, falls Apps2Samsung selbst signiert.
-3. DeAmbient Music starten. Rechts öffnet das Menü. Unter Einstellungen →
-   Music Assistant mit OK einschalten. Der Player „Automatisch“ bevorzugt
-   den Denon. OK schaltet die Werte weiter. Zurück schliesst das Menü.
-4. Links schaltet die Anzeige im Bild um. OK blendet wie bisher die Uhr um.
-   Die Anzeige ist beim ersten Start deaktiviert. Nach Aktivierung gelten
-   automatisch zehn Sekunden, wählbar sind 5, 10, 15 und 30. Dauerhaft gilt
-   während der Wiedergabe. Bei Pause läuft die Anzeigedauer ab. Bei Stopp
-   oder Ausfall verschwindet die Leiste. Ohne Laufzeit erscheint LIVE.
-5. Der HA-Kunstmodus startet bereits DeAmbient Music. Die Medienbibliothek
-   wie gewohnt benutzen. Die Anzeige liest ausschliesslich. Die vorhandene
-   Musikfunktion für USB und Radio ist davon unabhängig.
+The current bridge automatically prefers a predefined player ID when available and otherwise chooses the first player. Select your preferred player explicitly in the app, or adapt this preference in `Session.status()`.
 
-## Befehle auf gserver
+## Local builds and signing
 
-Im Verzeichnis `~/DeAmbient-Mode` auf `feature/music-assistant` ausführen.
+The build scripts expect the Tizen CLI under `~/tizen-studio`, an author profile named `DeAmbientMusic`, and a Python environment at `~/.local/share/deambient/venv` with `lxml`, `xmlsec` and the test dependencies installed.
+
+The supplied signing helper uses a local GNOME keyring. Configure your own signing credentials and keyring, or adapt `tools/sign-session.sh` to your existing Tizen signing environment. The package verifier expects your author certificate in `music.p12` and its password in `author.pass` under the same data directory. Certificates and passwords are not distributed.
 
 ```bash
 tools/build-music.sh
+```
+
+The output is `build/DeAmbient-Music.wgt`. It includes the private reader key from `tv.key`. Keep this personalized package private.
+
+To build a distributable package without a reader key, use the public build option.
+
+```bash
+tools/build-music.sh --public
+```
+
+The public output is `build/DeAmbient-Music-1.10.2.wgt`. This build can show artwork but cannot connect to a bridge until rebuilt with a reader key. The public build leaves your personalized package intact.
+
+Samsung distributor signing and TV authorization may depend on your installation method. Apps2Samsung can apply the signing profile used for your TV. A locally verified signature alone does not establish installation authorization for every Samsung TV.
+
+## Controls and saved settings
+
+Press Right to open the menu. The **This scene only** section identifies the active scene. All artworks in a gallery share one profile.
+
+- Image settings are stored in `ambiente.imagen.<scene-id>`.
+- Music Assistant settings are stored in `ambiente.nowPlaying.<scene-id>`.
+- Earlier global Music Assistant settings remain the initial defaults for scenes without a profile.
+- Resetting image settings affects the active scene and preserves its Music Assistant preferences.
+- Deleting a custom scene removes both profiles.
+- Clock, weather, location, language and internal audio are app-wide settings.
+
+The Music Assistant overlay is disabled initially. Once enabled, Left toggles it while viewing art. Automatic mode shows it briefly. Always mode keeps it visible during playback. Pause uses the configured timeout, and stop or connection loss hides it.
+
+Up and Down adjust manual brightness for the active scene. Night and idle dimming remain configurable. Version 1.10.2 removes experimental ambient-light sensing because no lux values were available on the tested QN800B. Old sensor preferences are ignored and are omitted when the image profile is next saved.
+
+## Tests
+
+Run tests from the repository root after building the personalized package.
+
+```bash
 ~/.local/share/deambient/venv/bin/python tests/scenes.py
 ~/.local/share/deambient/venv/bin/python tests/picture.py
 ~/.local/share/deambient/venv/bin/python tests/colors.py
 ~/.local/share/deambient/venv/bin/python tests/check.py --isolated
-install -m 600 build/DeAmbient-Music.wgt ~/Downloads/DeAmbient-Music.wgt
-tools/update-music.sh
 ```
 
-Das Update legt einen Sicherungsbranch an, führt `origin/main` zusammen,
-baut und prüft das Paket. Bei Konflikten auflösen oder `git merge --abort`.
-Vorige Pakete liegen in `build/archive/`. Bei geänderter Bridge separat
-`docker compose -f bridge/compose.yaml up -d --build` verwenden.
+The first three use a browser and simulated data. The final test reads an actual Music Assistant queue and gallery images through a separate test bridge, so it needs a populated queue, local credentials and internet access. Some tests contain deployment defaults that must be adapted for another installation.
 
-```bash
-tools/ha-target.py music --check
-tools/ha-target.py music
-tools/ha-target.py original
-```
+The package verifier checks file coverage, both XML signatures and the expected author certificate. Browser tests cover scene persistence, upgrades from sensor-enabled profiles, image adjustments, remote navigation and read-only metadata handling.
 
-Der erste Befehl ist eine Vorschau. Der zweite setzt nach dem TV-Test nur
-`DEAMBIENT_ID` in `~/homeassistant/config/medien/skripte/samsung_app_request.py`.
-Der Sensor `samsung_active_app.py` importiert dieselbe ID. Vor jeder Änderung
-wird die Datei in `~/.local/share/deambient/ha-backups/` gesichert. Der dritte
-Befehl stellt das Original als Ziel wieder her. Kein HA-Neustart nötig.
+Installation, rendering, remote behavior and long-running operation still require testing on the physical TV. Chromium tests do not replace tests on the TV's Tizen engine.
 
-Alternativ zu Apps2Samsung bei Entwickler-IP 192.168.1.31 und passender
-TV-Signatur per SDB installieren oder das Original starten.
+## Updating and recovery
 
-```bash
-tools/tv.sh deploy
-tools/tv.sh original
-```
+Keep the original project as an upstream remote and your own repository as the push destination. In the original development checkout, `origin` points to DeAmbient Mode and the working branch is `feature/music-assistant`.
 
-Für den Rückfall die Original-App öffnen und ggf. das HA-Ziel zurücksetzen.
-Ein älteres WGT aus dem Archiv kann mit demselben Signierer installiert werden,
-soweit der TV die Version zulässt. Kein Skript deinstalliert Apps.
+`tools/update-music.sh` fetches `origin/main`, creates a backup branch, merges upstream changes, rebuilds and tests. Adapt its remote and branch assumptions when using a fresh clone. Resolve merge conflicts before building.
 
-## Lokale Schnittstelle
+Previous packages are retained under `build/archive/`. Keep a known-working package and your signing profile before installing an update. Samsung may reject downgrades. The separately installed original app remains a fallback.
 
-HA 2026.12.2 verwendet für die Plex-Musikbibliothek
-`media_player.wohnzimmer_plex_musik`, Music Assistant 2.10.14 den HEOS-Player
-`587783247` (Denon AVR-X2800H, 192.168.1.115). Weitere registrierte MA-Player
-erscheinen nach Verbindungsaufbau. Der Dienst liest Player und Warteschlangen
-über 127.0.0.1:8095 und erhält Ereignisse über /ws. Er fordert nur kleine
-JPEGs vom lokalen MA-Bilddienst an und hält maximal zwölf im Arbeitsspeicher.
-Externe HEOS-Quellen hängen von den an MA gemeldeten Metadaten ab.
-Der Dienst hat keine Funktionen für Wiedergabe, Lautstärke oder Quellenwahl.
-
-Docker Compose liegt unter `bridge/`. Der Container lauscht ausschliesslich
-auf 192.168.1.31:18765. UFW (ens2f1np1) und firewalld (Zone public)
-lassen dafür TCP vom TV 192.168.1.141 zu. Beide Regeln sind dauerhaft. Zusätzlich prüft der Dienst Quell-IP, Origin und Leseschlüssel. Lokale
-Selbsttests vom Server sind zugelassen. WS ist im LAN unverschlüsselt.
-Keine Weiterleitung ins Internet einrichten. Bei IP-Wechsel Compose, UFW und firewalld
-anpassen, die Server-IP ist am TV im selben Subnetz editierbar.
-
-Unter `~/.local/share/deambient/` liegen geschützt `music.p12`, `author.pass`,
-`keyring/`, `tv.key`, `ma.token` und die Testumgebung `venv/`. Nur der
-Dienst erhält eine Kopie des MA-Zugangs der HA-Integration. Bei Tokenwechsel
-die Datei erneuern und die Bridge neu erstellen. Kein HA-Token in der WGT.
-Tizen Studio 6.1 Web-CLI liegt unter `~/tizen-studio`, das Profil DeAmbientMusic
-unter `~/tizen-studio-data/profile/profiles.xml`. Signierung nutzt eine eigene
-D-Bus-Sitzung mit lokal entpacktem GNOME-Schlüsselbund.
-
-## Tests
-
-Der Paketprüfer validiert App-ID, Dateiliste, SHA-512-Prüfsummen, Autor und
-beide XML-Signaturen. Der Browserlauf verwendet das entpackte WGT, eine
-echte Galerie und die lesende Verbindung. Für Wiedergabewechsel verwendet
-er nur eine Kopie des letzten MA-Titels mit Cover. Der Test erwartet daher
-einen vorhandenen Titel in der Denon-Warteschlange und Internet für die Galerie.
-
-Am TV bleiben Installation, Bild, Tasten, Lesbarkeit, erneuter Start,
-Titel- und Pausenwechsel aus der HA-Medienbibliothek sowie längerer Betrieb zu prüfen.
-Bei leerer Anzeige die feste TV-IP, den Player und den Verbindungsstatus im
-Menü prüfen. Der Test in Chromium ersetzt keinen Test auf Tizen 6.5.
+Optional scripts `tools/tv.sh` and `tools/ha-target.py` were written for a specific deployment. Review their addresses, Home Assistant paths and app IDs before adapting them. They are not required for Apps2Samsung installation.

@@ -1,72 +1,77 @@
 # DeAmbient Music
 
-**Kunst und Musik auf dem Samsung-TV** · [Version 1.10.2](ambiente/config.xml) · [MIT-Lizenz](LICENSE)
+**Art and music on your Samsung TV** · [Version 1.10.2](ambiente/config.xml) · [MIT license](LICENSE)
 
-DeAmbient Music zeigt Kunstwerke, eigene Fotos oder Videos bildschirmfüllend an. Wenn du in der Medienbibliothek von Home Assistant Musik startest, kann die App am unteren Bildrand den aktuellen Titel aus Music Assistant einblenden. Die Wiedergabe läuft auf dem gewählten Player weiter.
+DeAmbient Music displays artwork, photos and videos across your TV screen. Its optional Music Assistant overlay shows the current track while playback continues on your existing player.
 
-Diese eigenständige Weiterentwicklung basiert auf **[DeAmbient Mode](https://github.com/dropdream/DeAmbient-Mode) von [ECEDO (@dropdream)](https://github.com/dropdream)**. Vielen Dank an ECEDO für die ursprüngliche Tizen-App und die offene Lizenz, die diese Erweiterung ermöglicht.
+This project builds on **[DeAmbient Mode](https://github.com/dropdream/DeAmbient-Mode) by [ECEDO (@dropdream)](https://github.com/dropdream)**. Thank you to ECEDO for creating the original Tizen app and making this extension possible through an open license.
 
-![Die Szene Polarlicht mit Uhr und einer eingeblendeten Wiedergabeleiste für das Wohnzimmer](docs/screenshots/deambient-music.jpg)
+![DeAmbient Music with a clock and a Music Assistant track overlay](docs/screenshots/deambient-music.jpg)
 
-*DeAmbient Music 1.10.1 in der Browser-Vorschau mit Beispieldaten.*
+*Browser preview from version 1.10.1 using sample metadata.*
 
-## Erste Schritte
+## Download and installation
 
-Für die Wiedergabeleiste muss die [lokale Bridge](README-Music.md#lokale-schnittstelle) laufen. Auf gserver ist sie bereits eingerichtet. Das WGT liegt dort im Ordner `~/Downloads/`.
+Download **[DeAmbient-Music-1.10.2.wgt](https://github.com/Carlgpgames/DeAmbient-Music/releases/download/v1.10.2/DeAmbient-Music-1.10.2.wgt)** from the [latest release](https://github.com/Carlgpgames/DeAmbient-Music/releases/latest). Install it using [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) with developer mode enabled on your TV.
 
-1. **Installieren.** Das signierte Paket `DeAmbient-Music-1.10.2.wgt` mit [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) installieren. Die eigene App-ID `AmbMusic01.DeAmbientMusic` ermöglicht den Parallelbetrieb mit dem Original. Bei Updates dasselbe Signaturprofil verwenden und die bestehende App installiert lassen.
-2. **Szene wählen.** Auf der Fernbedienung **Rechts** drücken und **Szenen** öffnen. Zur Auswahl stehen unter anderem Kunstgalerien, Weltraumbilder, animierte Hintergründe und eigene USB-Medien.
-3. **Anzeige einschalten.** Unter **Nur für diese Szene → Music Assistant** die Anzeige aktivieren und den Player wählen. Die automatische Auswahl bevorzugt im eingerichteten Wohnzimmer den Denon AVR-X2800H.
-4. **Musik wie gewohnt starten.** Die Leiste zeigt Titel, Interpret, Album, Cover und Fortschritt, soweit der Player diese Daten liefert. Mit **Links** lässt sie sich im Bild ein- und ausblenden.
+The release package works as a standalone art display. It contains no private Music Assistant bridge key. To connect your own Music Assistant server, configure the bridge and create a local package using your own key as described in the [setup guide](README-Music.md).
 
-Bei der ersten Installation sind beide Musikfunktionen ausgeschaltet. Für die Wiedergabeleiste kannst du **Interne Musik** ausgeschaltet lassen. Diese Option ist für Radio und USB-Wiedergabe am TV vorgesehen.
+The app uses the ID `AmbMusic01.DeAmbientMusic` and can coexist with the original DeAmbient Mode app. Keep the same signing profile when updating an existing installation. If your installer re-signs the package, use its existing profile to preserve update compatibility.
 
-## Einstellungen je Szene
+## Features
 
-Der Szenenname bleibt im Menü sichtbar. So kannst du zum Beispiel bei einer Galerie die Wiedergabeleiste dauerhaft anzeigen und sie bei einer zweiten Galerie ganz ausschalten. Alle Bilder derselben Galerie teilen sich ein Profil.
+- Full-screen art galleries, space images, animated backgrounds and USB photos or videos.
+- Optional Music Assistant overlay with track title, artist, album, cover, elapsed and remaining time, and a progress bar.
+- Per-scene image controls, including brightness, hue, saturation, contrast, night dimming, idle dimming and an optional bottom gradient.
+- Per-scene Music Assistant preferences, including player, server, visibility mode, track-change behavior, duration, cover, progress, transparency and size.
+- Configurable slideshow intervals from 10 seconds to 60 minutes, plus an option to keep the current image.
+- Customizable clocks and weather inherited from the original app.
+- English, German and Spanish menus.
 
-| Menü | Gespeicherte Einstellungen |
+Music Assistant and internal TV audio playback are disabled on a fresh installation. The overlay reads playback metadata. It sends no playback, volume or input-selection commands. Start and control your music using Music Assistant, Home Assistant or your usual controller.
+
+## Scene settings
+
+Press **Right**, select a scene, then use the **This scene only** section. The scene name stays visible in the image and Music Assistant submenus. All images within one gallery share its profile.
+
+| Scope | Settings |
 | --- | --- |
-| **Music Assistant** | Aktivierung, Player, Serveradresse, Aus / Dauerhaft / Automatisch, Einblenden bei Titelwechsel, Anzeigedauer (5, 10, 15 oder 30 Sekunden), Cover, Fortschritt, Transparenz und Grösse |
-| **Bild je Szene** | Bildwechsel, Helligkeit, Farbton, Sättigung, Kontrast, Nacht- und Ruhedimmung sowie Verlauf am unteren Bildrand |
+| Per scene | Image controls, slideshow timing, dimming and all Music Assistant preferences |
+| App-wide | Clock, weather, location, language and internal radio/USB playback |
 
-Bei Fotos und Galerien lässt sich unter **Bild je Szene → Bildwechsel** ein Intervall von 10 Sekunden bis 60 Minuten wählen. **Aus** hält das aktuelle Bild fest. Videos laufen bis zum Ende. Uhr, Wetter, Ort, Sprache und interne Musik gelten für die gesamte App.
+Existing image settings are preserved when updating. Earlier global Music Assistant preferences provide the initial values for scenes without their own saved profile.
 
-### Helligkeit und Dimmung
+Version 1.10.2 removes the experimental light-sensor feature. On the tested Samsung QE65QN800BTXXH (2022), the app cannot obtain ambient lux readings. Manual brightness and scheduled dimming remain available.
 
-Mit **Hoch** und **Runter** passt du die Helligkeit der aktiven Szene an. Unter **Bild je Szene → Dimmung** wählst du die Nachtzeiten, die Nachthelligkeit und die Dimmung bei Inaktivität. Die Bildeinstellungen des TVs bleiben dabei unverändert.
+## Remote control
 
-Version 1.10.2 entfernt die automatische Raumlichtmessung. Der getestete Samsung QE65QN800BTXXH liefert der App keine Lux-Werte. Das Update übernimmt die gespeicherte manuelle Helligkeit jeder Szene.
-
-## Fernbedienung
-
-| Taste | Im Kunstbild | Im Menü |
+| Button | While viewing art | In menus |
 | --- | --- | --- |
-| Rechts | Menü öffnen | Untermenü öffnen |
-| Links | Wiedergabeleiste bei aktiver Anzeige umschalten | Eine Ebene zurück |
-| Hoch / Runter | Helligkeit der Szene anpassen | Auswahl bewegen und Bildwerte vorab ansehen |
-| OK | Uhr ein- oder ausblenden | Auswahl bestätigen oder Einstellung umschalten |
-| Zurück | App verlassen | Vorschau verwerfen, zurückgehen oder Menü schliessen |
+| Right | Open the menu | Open a submenu |
+| Left | Toggle the Music Assistant overlay when enabled | Go back |
+| Up / Down | Adjust scene brightness | Move the selection or preview an image setting |
+| OK | Toggle the clock | Confirm or toggle a setting |
+| Return | Exit the app | Cancel a preview or go back |
 
-## Installation, Betrieb und Entwicklung
+Internal radio and USB playback are optional. Enable them explicitly in the internal music menu if you want the TV itself to play audio.
 
-Die [lokale Bridge](bridge/server.py) liest Player und Warteschlangen aus Music Assistant. Sie übermittelt die Metadaten über eine authentifizierte WebSocket-Verbindung an den TV. Die Anzeige sendet keine Wiedergabe-, Lautstärke- oder Quellenbefehle. Bei einem Verbindungsabbruch bleibt das Kunstbild sichtbar.
+## Setup and development
 
-Das Repository enthält den Quellcode. Das signierte WGT wird lokal gebaut und enthält einen privaten Leseschlüssel. **Das Paket, die Zugangsdaten und die Signaturzertifikate bitte privat halten.**
+See the [setup guide](README-Music.md) for bridge configuration, local builds, signing, tests and updates.
 
-- [Anleitung für gserver](README-Music.md) mit Installationspfaden, Home Assistant, Build, Updates und Rückkehr zur Original-App
-- [Tizen-App](ambiente/) und [Docker-Konfiguration der Bridge](bridge/compose.yaml)
-- [Build und Signierung](tools/build-music.sh), [Paketprüfung](tools/verify-wgt.py) und [automatisierte Tests](tests/)
+The repository contains the [TV app](ambiente/), the [read-only bridge](bridge/) and [tests](tests/). Build outputs, private keys and authentication tokens are excluded from Git.
 
-## Ursprung und Lizenzen
+A local package may contain your bridge's private reader key. Keep personalized packages private. Public release packages omit this key.
 
-Die Grundlage ist [DeAmbient Mode 1.8.1 von ECEDO](https://github.com/dropdream/DeAmbient-Mode/tree/b1750d390dd19dce7d3665532b92b3c185afeddf). Aus dem Original stammen unter anderem die Galerien, USB-Szenen, Uhren, Wetteransichten und die Bedienung per Fernbedienung. DeAmbient Music ergänzt die Music-Assistant-Anzeige, getrennte Szenenprofile, weitere Bildregler und die deutsche Oberfläche.
+## Credits and license
 
-Der Code steht unter der [MIT-Lizenz](LICENSE). Copyright © 2026 ECEDO and DeAmbient Mode contributors. Für eingebundene Inhalte gelten die jeweiligen Nutzungsbedingungen.
+The project is based on [DeAmbient Mode 1.8.1 by ECEDO](https://github.com/dropdream/DeAmbient-Mode/tree/b1750d390dd19dce7d3665532b92b3c185afeddf). The original project provides galleries, USB scenes, clocks, weather and remote navigation. DeAmbient Music adds the Music Assistant overlay, scene profiles and additional image controls.
 
-- **Kunst und Weltraum** · [National Gallery of Art](https://www.nga.gov/open-access-images.html), [Cleveland Museum of Art](https://www.clevelandart.org/open-access) und [NASA Image and Video Library](https://images.nasa.gov/)
-- **Hintergrundvideos** · [Pixabay](https://pixabay.com/videos/) mit den Urhebern favorisxp, tommyvideo, mario_krimer, amit_artios, olenchic und motionvision. Die einzelnen Quellen stehen im [Videokatalog](ambiente/data/catalogo.js).
-- **Schriften** · Josefin Sans, Cormorant Garamond, Playfair Display, Quicksand, Bebas Neue und Space Mono unter der [SIL Open Font License](ambiente/fonts/OFL.txt)
-- **Wetter und Radio** · [Open-Meteo](https://open-meteo.com/) und [Radio Browser](https://www.radio-browser.info/)
+Code is distributed under the [MIT license](LICENSE). Copyright © 2026 ECEDO and DeAmbient Mode contributors. Other content retains its respective license.
 
-DeAmbient Music ist ein unabhängiges Community-Projekt ohne offizielle Verbindung zu Samsung oder der NASA.
+- **Artwork and space imagery** · [National Gallery of Art](https://www.nga.gov/open-access-images.html), [Cleveland Museum of Art](https://www.clevelandart.org/open-access) and [NASA Image and Video Library](https://images.nasa.gov/).
+- **Background videos** · [Pixabay](https://pixabay.com/videos/), with credits to favorisxp, tommyvideo, mario_krimer, amit_artios, olenchic and motionvision. Individual sources are listed in the [video catalog](ambiente/data/catalogo.js).
+- **Fonts** · Josefin Sans, Cormorant Garamond, Playfair Display, Quicksand, Bebas Neue and Space Mono under the [SIL Open Font License](ambiente/fonts/OFL.txt).
+- **Weather and radio directory** · [Open-Meteo](https://open-meteo.com/) and [Radio Browser](https://www.radio-browser.info/).
+
+DeAmbient Music is an independent community project with no official affiliation with Samsung or NASA.

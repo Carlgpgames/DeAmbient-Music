@@ -1,15 +1,31 @@
 // Read-only. The TV sends one subscription per connection and no playback commands.
 (function () {
   'use strict';
-  var key = 'ambiente.nowPlaying', $ = function (id) { return document.getElementById('np' + id); };
-  var cfg = { enabled: false, mode: 'auto', changes: true, seconds: 10, cover: true,
+  var legacy = 'ambiente.nowPlaying', key, cfg, $ = function (id) { return document.getElementById('np' + id); };
+  var defaults = { enabled: false, mode: 'auto', changes: true, seconds: 10, cover: true,
     progress: true, transparency: 25, size: 26, server: '192.168.1.31', player: '' };
-  try {
-    var saved = JSON.parse(localStorage.getItem(key));
-    Object.keys(cfg).forEach(function (k) {
-      if (saved && typeof saved[k] === typeof cfg[k]) cfg[k] = saved[k];
+  function scene(id) {
+    var next = legacy + '.' + id;
+    if (key === next) return;
+    key = next;
+    var saved, previous = cfg;
+    try {
+      // Keep the original profile untouched, including for a rollback to 1.9.
+      saved = JSON.parse(localStorage.getItem(key) || localStorage.getItem(legacy));
+    } catch (ignore) {}
+    cfg = Object.assign({}, defaults);
+    Object.keys(defaults).forEach(function (k) {
+      if (saved && typeof saved[k] === typeof defaults[k]) cfg[k] = saved[k];
     });
-  } catch (ignore) {}
+    if (!validServer(cfg.server)) cfg.server = defaults.server;
+    if (previous && Object.keys(defaults).every(function (k) { return previous[k] === cfg[k]; })) return;
+    players = {};
+    delay = 1000;
+    connect();
+  }
+  function validServer(value) {
+    return /^192\.168\.1\.[1-9]\d?\d?$/.test(value) && Number(value.split('.')[3]) < 255;
+  }
   var socket, retry, timeout, ticker, hideTimer, delay = 1000;
   var state = {}, players = {}, since = 0, shown = false, online = false;
 
@@ -87,6 +103,8 @@
       socket = null;
     }
     online = false;
+    $('-cover').hidden = true;
+    $('-cover').removeAttribute('src');
     state = {};
     show(false);
   }
@@ -150,12 +168,13 @@
     items.push({ buscar: 'server' });
   }
   window.NowPlaying = {
+    scene: scene,
     settings: settings,
     enabled: function () { return cfg.enabled; },
     server: function () { return cfg.server; },
     setServer: function (value) {
       value = value.trim();
-      if (/^192\.168\.1\.[1-9]\d?\d?$/.test(value) && Number(value.split('.')[3]) < 255) save('server', value);
+      if (validServer(value)) save('server', value);
       else App.aviso(App.t().maServer, 3000);
     },
     toggle: function () {
@@ -167,5 +186,5 @@
   };
   document.addEventListener('visibilitychange', connect);
   window.addEventListener('online', connect);
-  connect();
+  scene(App.escena());
 })();

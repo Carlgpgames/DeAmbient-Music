@@ -20,7 +20,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     config = ET.fromstring(z.read('config.xml'))
     app = config.find('{*}application')
     icon = z.read(config.find('{*}icon').get('src'))
-    if config.get('version') == '1.9.1':
+    if config.find('{*}icon').get('src') == 'music-191.png':
         assert icon[16:26] == (117).to_bytes(4,'big') * 2 + bytes([8,6])
     assert ("var VERSION = '" + config.get('version') + "';").encode() in z.read('js/main.js')
     assert app.get('id') == 'AmbMusic01.DeAmbientMusic' and app.get('package') == 'AmbMusic01'

@@ -355,3 +355,28 @@ Object.assign(window.TEXTOS.es, {
 Object.assign(window.TEXTOS.de, { intervalo: 'Bildwechsel', fija: 'Aus · Bild behalten' });
 Object.assign(window.TEXTOS.en, { intervalo: 'Change picture', fija: 'Off · Keep picture' });
 Object.assign(window.TEXTOS.es, { intervalo: 'Cambio de imagen', fija: 'No cambiar' });
+
+window.TEXTOS.de.light = {
+  scene: 'Nur für diese Szene', general: 'Allgemein', name: 'Lichtsensor',
+  auto: 'Automatische Helligkeit', min: 'Minimum', max: 'Maximum', daylight: 'Maximum ab', offset: 'Korrektur', source: 'Messquelle',
+  retry: 'Sensor erneut prüfen', manual: 'Manuelle Helligkeit', level: 'Zielhelligkeit',
+  testing: 'Sensor wird geprüft …', unavailable: 'Kein Lux-Wert verfügbar', blocked: 'Zugriff verweigert',
+  reading: 'Raumhelligkeit', sensor: 'Photometer laut TV', unknown: 'Unbekannt', yes: 'Ja', no: 'Nein',
+  fallback: 'Ohne Messwert gilt die manuelle Helligkeit.', off: 'Aus'
+};
+window.TEXTOS.en.light = {
+  scene: 'This scene only', general: 'General', name: 'Light sensor',
+  auto: 'Auto brightness', min: 'Minimum', max: 'Maximum', daylight: 'Maximum at', offset: 'Adjustment', source: 'Source',
+  retry: 'Check sensor again', manual: 'Manual brightness', level: 'Target brightness',
+  testing: 'Checking sensor …', unavailable: 'No lux reading available', blocked: 'Access denied',
+  reading: 'Room light', sensor: 'TV reports photometer', unknown: 'Unknown', yes: 'Yes', no: 'No',
+  fallback: 'Without a reading, manual brightness applies.', off: 'Off'
+};
+window.TEXTOS.es.light = {
+  scene: 'Solo esta escena', general: 'General', name: 'Sensor de luz',
+  auto: 'Brillo automático', min: 'Mínimo', max: 'Máximo', daylight: 'Máximo desde', offset: 'Ajuste', source: 'Fuente',
+  retry: 'Volver a probar', manual: 'Brillo manual', level: 'Brillo objetivo',
+  testing: 'Probando sensor …', unavailable: 'Sin lectura de luz', blocked: 'Acceso denegado',
+  reading: 'Luz ambiental', sensor: 'Fotómetro según TV', unknown: 'Desconocido', yes: 'Sí', no: 'No',
+  fallback: 'Sin lectura se utiliza el brillo manual.', off: 'No'
+};

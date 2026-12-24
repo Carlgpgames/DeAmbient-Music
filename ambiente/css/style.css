@@ -677,3 +677,29 @@ body.modo-arte .foto.color-rendered::after { display: none; }
 #video-layer > .color-output { opacity: 0; transition: opacity 1.2s ease; }
 body.tipo-video #video.listo + .color-output,
 body.presentacion-video #video.listo + .color-output { opacity: 1; }
+
+/* Keep the active scene above the scrolling controls, including previews. */
+#menu-scene:not([hidden]) {
+  flex: none;
+  margin: 0 30px 14px;
+  padding: 13px 18px;
+  color: #aae3d3;
+  background: rgba(121,221,197,.09);
+  border-radius: 12px;
+  font-size: 25px;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+#menu-scene strong { font-weight: 500; color: #fff; }
+#menu-lista li.scope { color: #aae3d3; text-transform: none; letter-spacing: 0; display: block; overflow-wrap: break-word; }
+#menu-lista li.sensor .texto { white-space: normal; }
+#menu-lista li.sensor .valor { max-width: 310px; color: #aae3d3; }
+#menu.en-raiz #menu-lista li:not(.seccion) { min-height: 74px; margin-bottom: 2px; }
+#menu.en-raiz #menu-lista li.seccion { padding-bottom: 7px; }
+#menu.en-raiz #menu-lista li.seccion:not(:first-child) { padding-top: 14px; }
+
+#menu.en-raiz { padding-top: 32px; padding-bottom: 22px; }
+#menu.en-raiz #menu-cabecera { padding-bottom: 16px; margin-bottom: 15px; }
+#menu.en-raiz #menu-pie { margin-top: 8px; padding: 12px 24px; }
+#menu.en-raiz #menu-pie .pie-datos { flex: 1; }
+#menu-lista li.sensor { min-height: 55px; margin-bottom: 2px; }

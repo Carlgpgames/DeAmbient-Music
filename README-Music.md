@@ -7,13 +7,50 @@ aus. Bei Bedarf unter Ort die Stadt einstellen und Wetter einschalten.
 Bilder behalten das Seitenverhältnis. Die Galerie nutzt die volle Bildfläche
 mit weichen Rändern, wenn das Format vom TV abweicht.
 
-## Version 1.9.1
+## Version 1.10.0
 
-Mit Apps2Samsung die Datei `DeAmbient-Music-1.9.1.wgt` als Update installieren.
-Bei einer erneuten Signierung durch Apps2Samsung dasselbe Profil wie bei 1.8.1
-verwenden. Die bestehende Installation für das Update beibehalten. Version
-und Basisversion stehen im Menü. Das Symbol mit der Note und der Sonne ist
-auch im Menü sichtbar.
+Mit Apps2Samsung die Datei `DeAmbient-Music-1.10.0.wgt` als Update installieren.
+Falls Apps2Samsung selbst signiert, dasselbe Profil wie bei 1.9.1 verwenden.
+Die bisherige Installation beibehalten, damit der lokale Speicher erhalten bleibt.
+Die vorige Version liegt unter `build/archive/DeAmbient-Music-1.9.1.wgt`.
+
+### Einstellungen je Szene
+
+Mit Rechts das Menü öffnen und unter **Szenen** die gewünschte Szene auswählen.
+Unter **Nur für diese Szene** stehen der Szenenname, Music Assistant und Bild je
+Szene. Die Zuordnung bleibt auch in Untermenüs sichtbar. Alle Werke derselben
+Galerie teilen sich die Einstellungen.
+
+* Music Assistant speichert Ein/Aus, Modus, Player, Anzeige bei Titelwechsel,
+  Dauer, Cover, Fortschritt, Transparenz, Grösse und Serveradresse unter
+  `ambiente.nowPlaying.<Szenen-ID>`. Ohne eigenen Eintrag gelten die bisherigen
+  Werte aus `ambiente.nowPlaying`. Auf neuen Installationen ist die Anzeige aus.
+  Ein Szenenwechsel sendet keine Wiedergabebefehle.
+* Die Bildwerte einschliesslich Lichtsensor stehen in `ambiente.imagen.<Szenen-ID>`.
+  Bildwerte zurücksetzen berührt Music Assistant nicht. Das Löschen einer eigenen
+  Szene entfernt beide Einträge. Uhr, Wetter, Ort, Sprache und interne Musik
+  gelten weiterhin für die ganze App.
+
+### Lichtsensor am TV prüfen
+
+1. **Bild je Szene → Lichtsensor** öffnen. Die Messung beginnt auch bei
+   ausgeschalteter Automatik. Bis zu 14 Sekunden warten. Die App prüft den
+   Tizen-Dienst LIGHT, AmbientLightSensor und das ältere devicelight-Ereignis.
+2. Die Raumbeleuchtung verändern und prüfen, ob sich der Lux-Wert entsprechend
+   ändert. Die Photometer-Angabe allein belegt keinen Zugriff. Ohne gültigen
+   Messwert bleibt die manuelle Helligkeit aktiv. Der Test lässt sich wiederholen.
+3. Bei funktionierender Messung **Automatische Helligkeit** für die Szene
+   einschalten. Die Voreinstellung reicht von 15 % bei 0 lx bis 100 % bei
+   500 lx. Mit OK lassen sich Minimum, Maximum und die Lux-Schwelle anpassen.
+   Hoch und runter im Bild korrigieren bei aktiver Messung den Zielwert um
+   zehn Prozentpunkte pro Schritt, bis maximal ±30 innerhalb der Grenzen.
+   Bei manueller Steuerung verändern sie die gespeicherte Helligkeit.
+4. Sensoränderungen wirken über eine zehnsekündige Überblendung in der App.
+   Nacht- und Ruhedimmung gelten anschliessend. Die TV-Hintergrundbeleuchtung
+   und die Einstellungen des Receivers bleiben unberührt. Die App überträgt
+   keine Messwerte. Es ist keine Aussenhelligkeit als Ersatz hinterlegt.
+
+### Weitere Bildfunktionen
 
 * **Einstellungen → Bild je Szene → Bildwechsel** ist bei Galerien und
   Fotoszenen sichtbar. Hoch und runter wählen, OK speichert. Zur Wahl stehen
@@ -63,11 +100,9 @@ auch im Menü sichtbar.
    automatisch zehn Sekunden, wählbar sind 5, 10, 15 und 30. Dauerhaft gilt
    während der Wiedergabe. Bei Pause läuft die Anzeigedauer ab. Bei Stopp
    oder Ausfall verschwindet die Leiste. Ohne Laufzeit erscheint LIVE.
-5. Nach erfolgreichem Sichttest kann die gemeinsame HA-App-ID bei sichtbarer
-   neuer App umgestellt werden. Vorher verweist der HA-Kunstmodus auf das
-   Original und kann es wieder in den Vordergrund holen. Die Medienbibliothek
-   wie gewohnt im HA-Kunstmodus benutzen. Die Anzeige liest ausschliesslich.
-   Die vorhandene Musikfunktion für USB und Radio ist davon unabhängig.
+5. Der HA-Kunstmodus startet bereits DeAmbient Music. Die Medienbibliothek
+   wie gewohnt benutzen. Die Anzeige liest ausschliesslich. Die vorhandene
+   Musikfunktion für USB und Radio ist davon unabhängig.
 
 ## Befehle auf gserver
 
@@ -75,6 +110,7 @@ Im Verzeichnis `~/DeAmbient-Mode` auf `feature/music-assistant` ausführen.
 
 ```bash
 tools/build-music.sh
+~/.local/share/deambient/venv/bin/python tests/scenes.py
 ~/.local/share/deambient/venv/bin/python tests/picture.py
 ~/.local/share/deambient/venv/bin/python tests/colors.py
 ~/.local/share/deambient/venv/bin/python tests/check.py --isolated
@@ -145,7 +181,7 @@ echte Galerie und die lesende Verbindung. Für Wiedergabewechsel verwendet
 er nur eine Kopie des letzten MA-Titels mit Cover. Der Test erwartet daher
 einen vorhandenen Titel in der Denon-Warteschlange und Internet für die Galerie.
 
-Noch am TV prüfen: Installation, Bild, Tasten, Lesbarkeit, erneuter Start,
-Titel- und Pausenwechsel aus der HA-Medienbibliothek sowie längerer Betrieb.
+Am TV bleiben der echte Sensorzugriff, die Installation, Bild, Tasten, Lesbarkeit, erneuter Start,
+Titel- und Pausenwechsel aus der HA-Medienbibliothek sowie längerer Betrieb zu prüfen.
 Bei leerer Anzeige die feste TV-IP, den Player und den Verbindungsstatus im
 Menü prüfen. Der Test in Chromium ersetzt keinen Test auf Tizen 6.5.

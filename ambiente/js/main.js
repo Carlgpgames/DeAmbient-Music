@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.9.1';
+  var VERSION = '1.10.0';
   var S = window.AMBIENTE || {};
   var $ = function (id) { return document.getElementById(id); };
 
@@ -789,6 +789,8 @@
     SceneColor.remove($('fotoA'));
     SceneColor.remove($('fotoB'));
     cargarImagen();
+    if (window.NowPlaying) NowPlaying.scene(estado.escena);
+    if (window.Menu) Menu.refrescar();
     cambiarClase('tipo-', escenaActiva.tipo);
 
     clearTimeout(temporizadorFotos);
@@ -851,12 +853,14 @@
     Object.keys(valoresImagen).forEach(function (clave) {
       if (valoresImagen[clave].indexOf(perfil[clave]) >= 0) inicial[clave] = perfil[clave];
     });
+    inicial.light = RoomLight.profile(perfil.light);
     estado.imagen = inicial;
     aplicarIntervalo(restablecer);
     estado.atenuacion = leerAtenuacion(perfil.atenuacion || (!restablecer && leer('atenuacion', {})) || {});
     previaBrillo = null;
     inactivo = false;
     reiniciarInactividad();
+    RoomLight.configure(inicial.light, aplicarBrillo);
     aplicarBrillo();
   }
 
@@ -901,11 +905,13 @@
   // mientras se recorren las opciones del menú.
   // Also used for picture controls. Back discards the preview without writing the scene profile.
   var previaBrillo = null;
-  function aplicarBrillo() {
+  function aplicarBrillo(fromSensor) {
     var a = estado.atenuacion, p = previaBrillo || {};
     var imagen = estado.imagen;
     function valor(k) { return p[k] === undefined ? imagen[k] : p[k]; }
     var b = valor('brillo') / 100;
+    var automatic = RoomLight.level();
+    if (automatic !== null && p.brillo === undefined) b = automatic / 100;
     SceneColor.set(valor('tono'), valor('saturacion'), valor('contraste'));
     var sombra = $('sombra');
     sombra.hidden = !imagen.sombra;
@@ -916,10 +922,20 @@
     if (p.nivelInactivo !== undefined) b = Math.min(b, p.nivelInactivo / 100);
     else if (inactivo) b = Math.min(b, a.nivelInactivo / 100);
     var op = (1 - b).toFixed(2);
-    if ($('atenuador').style.opacity !== op) $('atenuador').style.opacity = op;
+    var dimmer = $('atenuador');
+    if (Number(dimmer.style.opacity) !== Number(op)) {
+      dimmer.style.transitionDuration = fromSensor === true ? '10s' : '.6s';
+      dimmer.style.opacity = op;
+    }
   }
 
   function cambiarBrillo(paso) {
+    if (RoomLight.level() !== null) {
+      var offset = Math.max(-30, Math.min(30, estado.imagen.light.offset + paso * 100));
+      App.setLight('offset', offset);
+      aviso(T().light.offset + ' ' + (offset > 0 ? '+' : '') + offset + ' · ' + RoomLight.level() + '%');
+      return;
+    }
     ajustarImagen('brillo', Math.max(20, Math.min(100, estado.imagen.brillo + paso * 100)));
     aviso(T().brillo + ' ' + estado.imagen.brillo + '%');
   }
@@ -980,6 +996,13 @@
     OPCIONES_IMAGEN: valoresImagen,
     imagen: function (clave) { return estado.imagen[clave]; },
     setImagen: ajustarImagen,
+    setLight: function (key, value) {
+      var updated = Object.assign({}, estado.imagen.light);
+      updated[key] = value;
+      estado.imagen.light = RoomLight.profile(updated);
+      RoomLight.configure(estado.imagen.light, aplicarBrillo);
+      guardarImagen();
+    },
     resetImagen: function () { cargarImagen(true); guardarImagen(); },
     OPCIONES_ATENUACION: OPCIONES_ATENUACION,
     atenuacion: function () { return estado.atenuacion; },
@@ -1024,7 +1047,10 @@
     cajaReloj: function () { return document.body.classList.contains('oculto') ? null : cajaReloj; },
     reservaClima: function () { return document.body.classList.contains('oculto') ? { arriba: 0, abajo: 0, izq: 0, der: 0 } : reservaClima(); },
     borrarAmbiente: function (id) {
-      try { localStorage.removeItem('ambiente.imagen.' + id); } catch (ignore) {}
+      try {
+        localStorage.removeItem('ambiente.imagen.' + id);
+        localStorage.removeItem('ambiente.nowPlaying.' + id);
+      } catch (ignore) {}
       estado.misAmbientes = estado.misAmbientes.filter(function (a) { return a.id !== id; });
       guardar('misAmbientes', estado.misAmbientes);
       if (estado.escena === id) { estado.escena = S.escenaInicial || 'aurora'; guardar('escena', estado.escena); }

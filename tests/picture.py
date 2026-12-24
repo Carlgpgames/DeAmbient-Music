@@ -43,7 +43,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     keys(415,10252,427,428,10233)
     assert not js('starts')
     keys(RIGHT)
-    capture('menu-1.9.png')
+    capture('menu-1.10.png')
     assert page.locator('#menu-version').inner_text()=='v'+version
     keys(DOWN,DOWN,OK)
     assert page.locator('#menu-lista li').count()==1
@@ -56,7 +56,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     assert js("getComputedStyle(document.querySelector('#scene-picture')).filter")=='none'
     keys(UP)
     assert value('brillo')==90
-    keys(RIGHT,DOWN,DOWN,DOWN,DOWN,DOWN,OK)
+    keys(RIGHT,DOWN,DOWN,DOWN,DOWN,OK)
     assert page.locator('#menu-titulo').text_content()=='Bild je Szene'
     keys(OK,UP,OK)
     assert value('brillo')==85
@@ -75,7 +75,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     assert page.locator('#sombra').bounding_box()['height']==648
     keys(DOWN,OK,UP,OK,DOWN,OK,DOWN,OK)
     assert [value(k) for k in ['intensidad','altura']]==[50,65]
-    capture('picture-1.9.png')
+    capture('picture-1.10.png')
     keys(BACK,BACK)
     js("App.setAtenuacion('minutos',30); App.setAtenuacion('nivelNoche',40); App.setEscena('minimal')")
     assert value('brillo')==80 and value('tono')==0 and not value('sombra')
@@ -87,7 +87,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     js("App.setEscena('aurora')")
     assert [value(k) for k in ['brillo','tono','saturacion','contraste','sombra','intensidad','altura']]==[85,10,95,105,True,50,65]
     assert js('App.atenuacion().minutos')==30 and js('App.atenuacion().nivelNoche')==40
-    keys(RIGHT,*([DOWN]*5),OK,*([DOWN]*8),OK,DOWN,OK)
+    keys(RIGHT,*([DOWN]*4),OK,*([DOWN]*9),OK,DOWN,OK)
     assert value('brillo')==100 and not value('sombra') and value('saturacion')==100
     js("App.setEscena('minimal')")
     assert value('brillo')==70 and js('App.atenuacion().minutos')==0

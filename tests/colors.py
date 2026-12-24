@@ -63,7 +63,7 @@ def test(browser, path, fallback):
     assert changed[1]>changed[0]+50,changed
     js("App.setImagen('tono',0)")
     assert rgb(page)==initial
-    keys(39,*[40]*5,13)
+    keys(39,*[40]*4,13)
     assert 'Bildwechsel' in page.locator('#menu-lista li.foco').inner_text()
     keys(13,*[38]*4,13,10009,10009)
     assert js("App.imagen('intervalo')")==10

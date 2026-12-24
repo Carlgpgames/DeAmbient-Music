@@ -99,7 +99,7 @@ def run(root, data):
             for k in codes:
                 page.evaluate("k=>document.dispatchEvent(new KeyboardEvent('keydown',{keyCode:k,bubbles:true,cancelable:true}))",k)
         def pref():
-            return page.evaluate("JSON.parse(localStorage.getItem('ambiente.nowPlaying'))")
+            return page.evaluate("JSON.parse(localStorage.getItem('ambiente.nowPlaying.' + App.escena()))")
         keys(13)
         assert page.evaluate("document.body.classList.contains('oculto')")
         keys(13,39,40,40,40,13)
@@ -119,7 +119,7 @@ def run(root, data):
           send(s){ window.requests=(window.requests||[]).concat([Object.keys(JSON.parse(s)).sort().join(',')]); }
           close(){}
         }""")
-        page.evaluate("""localStorage.setItem('ambiente.nowPlaying',JSON.stringify({enabled:true,seconds:5}))""")
+        page.evaluate("""localStorage.setItem('ambiente.nowPlaying.' + App.escena(),JSON.stringify({enabled:true,seconds:5}))""")
         page.reload()
         page.wait_for_selector('.foto.visible')
         page.wait_for_function('window.requests')

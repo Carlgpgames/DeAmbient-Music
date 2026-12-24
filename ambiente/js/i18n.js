@@ -332,3 +332,22 @@ window.TEXTOS.de.maServer = 'Server-IP im Heimnetz · 192.168.1.x';
 window.TEXTOS.en.maServer = 'Local server IP · 192.168.1.x';
 window.TEXTOS.es.maServer = 'IP local del servidor · 192.168.1.x';
 Object.keys(window.TEXTOS).forEach(function (lang) { window.TEXTOS[lang].nombreApp = 'DeAmbient Music'; });
+
+Object.assign(window.TEXTOS.de, {
+  localMusic: 'Interne Musik', localHint: 'Radio und USB am TV abspielen', baseVersion: 'Basis',
+  picture: 'Bild je Szene', tono: 'Farbton', saturacion: 'Sättigung', contraste: 'Kontrast',
+  sombra: 'Verlauf unten', intensidad: 'Stärke', altura: 'Höhe',
+  resetPicture: 'Bildwerte zurücksetzen', keepPicture: 'Werte behalten'
+});
+Object.assign(window.TEXTOS.en, {
+  localMusic: 'Internal music', localHint: 'Play radio and USB audio on the TV', baseVersion: 'Based on',
+  picture: 'Scene picture', tono: 'Hue', saturacion: 'Saturation', contraste: 'Contrast',
+  sombra: 'Bottom gradient', intensidad: 'Strength', altura: 'Height',
+  resetPicture: 'Reset picture settings', keepPicture: 'Keep settings'
+});
+Object.assign(window.TEXTOS.es, {
+  localMusic: 'Música interna', localHint: 'Reproducir radio y USB en la TV', baseVersion: 'Base',
+  picture: 'Imagen por escena', tono: 'Tono', saturacion: 'Saturación', contraste: 'Contraste',
+  sombra: 'Degradado inferior', intensidad: 'Intensidad', altura: 'Altura',
+  resetPicture: 'Restablecer imagen', keepPicture: 'Conservar ajustes'
+});

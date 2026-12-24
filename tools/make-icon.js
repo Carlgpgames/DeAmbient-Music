@@ -1,21 +1,31 @@
-// Genera ambiente/icon.png (512x512) sin dependencias: degradado aurora con un círculo.
+// DeAmbient Music: twilight landscape and beamed notes, rendered at 2x for clean edges.
 const fs = require('fs');
 const zlib = require('zlib');
 const path = require('path');
 
 const S = 512;
 const raw = Buffer.alloc((S * 4 + 1) * S);
+function pixel(x, y) {
+  // Off-white notes above overlapping mountain ridges.
+  const edge = 151 - (x - 183) * .245;
+  const head = (cx, cy) => ((x - cx) / 51) ** 2 + ((y - cy + .25 * (x - cx)) / 38) ** 2 < 1;
+  if ((x >= 181 && x < 398 && y >= edge && y <= edge + 54) ||
+      (x >= 181 && x < 218 && y >= edge && y < 340) ||
+      (x >= 361 && x < 398 && y >= edge && y < 296) ||
+      head(167, 352) || head(347, 308)) return [255, 250, 225];
+  if (y > 384 + 50 * Math.sin(x / 106 - .5)) return [6, 40, 56];
+  if (y > 340 + 61 * Math.cos(x / 110 + .75)) return [11, 79, 91];
+  if (y > 286 + 50 * Math.sin(x / 71 - 2.2)) return [33, 153, 145];
+  if (Math.hypot(x - 105, y - 194) < 65) return [255, 184 + 48 * (y - 120) / 148, 105];
+  const glow = Math.exp(-((x - 96) ** 2 + (y - 200) ** 2) / 53000);
+  return [10 + 54 * glow, 36 + 91 * glow + .13 * y, 61 + 59 * glow + .12 * y];
+}
 for (let y = 0; y < S; y++) {
-  raw[y * (S * 4 + 1)] = 0;
   for (let x = 0; x < S; x++) {
-    const u = x / S, v = y / S;
-    let r = 10 + 60 * u + 120 * Math.exp(-((u - .25) ** 2 + (v - .7) ** 2) * 6);
-    let g = 14 + 110 * Math.exp(-((u - .7) ** 2 + (v - .3) ** 2) * 5);
-    let b = 40 + 150 * v + 60 * Math.exp(-((u - .7) ** 2 + (v - .3) ** 2) * 5);
-    const d = Math.hypot(x - S / 2, y - S / 2);
-    if (Math.abs(d - 150) < 9) { r = g = b = 240; }
     const o = y * (S * 4 + 1) + 1 + x * 4;
-    raw[o] = Math.min(255, r); raw[o + 1] = Math.min(255, g); raw[o + 2] = Math.min(255, b); raw[o + 3] = 255;
+    const samples = [pixel(x, y), pixel(x + .5, y), pixel(x, y + .5), pixel(x + .5, y + .5)];
+    for (let c = 0; c < 3; c++) raw[o + c] = Math.round(samples.reduce((sum, p) => sum + p[c], 0) / 4);
+    raw[o + 3] = 255;
   }
 }
 

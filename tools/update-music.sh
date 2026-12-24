@@ -7,4 +7,5 @@ git fetch origin main
 git branch "backup/music-$(date +%Y%m%d-%H%M%S)" HEAD
 git merge --no-edit origin/main
 tools/build-music.sh
+"$HOME/.local/share/deambient/venv/bin/python" tests/picture.py
 "$HOME/.local/share/deambient/venv/bin/python" tests/check.py

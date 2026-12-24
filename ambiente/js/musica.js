@@ -13,6 +13,9 @@
     try { localStorage.setItem('ambiente.musica', JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ }
   }
 
+  // An old saved station is not permission to start the TV player.
+  var habilitada = false;
+  try { habilitada = localStorage.getItem('ambiente.audioEnabled') === 'true'; } catch (ignore) {}
   var audio = new Audio();
   audio.preload = 'none';
   audio.volume = typeof S.volumenMusica === 'number' ? S.volumenMusica : 0.8;
@@ -100,6 +103,7 @@
   });
 
   function reproducir(f, sinAviso) {
+    if (!habilitada) return;
     fuente = f;
     pausada = false;
     reintentos = 0;
@@ -177,14 +181,20 @@
     ChannelUp: 427, ChannelDown: 428, MediaTrackNext: 10233, MediaTrackPrevious: 10232,
     MediaFastForward: 417, MediaRewind: 412
   };
-  try {
+  function teclasMultimedia(activar) {
+    if (!window.tizen || !tizen.tvinputdevice) return;
     Object.keys(TECLAS).forEach(function (k) {
-      try { tizen.tvinputdevice.registerKey(k); } catch (e) { /* tecla no disponible en este modelo */ }
+      try {
+        if (activar) tizen.tvinputdevice.registerKey(k);
+        else tizen.tvinputdevice.unregisterKey(k);
+      } catch (ignore) {}
     });
-  } catch (e) { /* fuera de la TV */ }
+  }
+  if (habilitada) teclasMultimedia(true);
 
   // Devuelve true si la tecla era de música.
   function tecla(codigo) {
+    if (!habilitada) return false;
     switch (codigo) {
       case TECLAS.MediaPlayPause: alternar(); break;
       case TECLAS.MediaPlay: reanudar(); break;
@@ -228,6 +238,14 @@
   }
 
   window.Musica = {
+    habilitada: function () { return habilitada; },
+    habilitar: function (valor) {
+      habilitada = valor === true;
+      try { localStorage.setItem('ambiente.audioEnabled', String(habilitada)); } catch (ignore) {}
+      teclasMultimedia(habilitada);
+      if (!habilitada) detener();
+      else guardar(null); // opt-in never starts a previously saved station
+    },
     actual: function () { return fuente; },
     titulo: tituloActual,
     pausada: function () { return pausada; },
@@ -251,7 +269,7 @@
   };
 
   // Retoma la última música elegida al abrir la app.
-  var guardada = leer();
+  var guardada = habilitada && leer();
   if (guardada && (guardada.url || (guardada.archivos && guardada.archivos.length))) {
     if (guardada.tipo === 'usb' && !(guardada.indice < guardada.archivos.length)) guardada.indice = 0;
     reproducir(guardada, true);

@@ -7,6 +7,31 @@ aus. Bei Bedarf unter Ort die Stadt einstellen und Wetter einschalten.
 Bilder behalten das Seitenverhältnis. Die Galerie nutzt die volle Bildfläche
 mit weichen Rändern, wenn das Format vom TV abweicht.
 
+## Version 1.9.0
+
+Mit Apps2Samsung die Datei `DeAmbient-Music-1.9.0.wgt` als Update installieren.
+Bei einer erneuten Signierung durch Apps2Samsung dasselbe Profil wie bei 1.8.1
+verwenden. Die bestehende Installation für das Update beibehalten. Version
+und Basisversion stehen im Menü. Das Symbol mit der Note und der Sonne ist
+auch im Menü sichtbar.
+
+* **Interne Musik** schaltet Radio und USB am TV separat frei. Nach dem Update
+  bleibt diese Funktion auch bei einem zuvor gespeicherten Sender zunächst aus.
+  Die Music-Assistant-Anzeige arbeitet unabhängig davon.
+* **Einstellungen → Bild je Szene** zeigt die aktive Szene. Hoch und runter
+  zeigen eine Vorschau, OK speichert, Zurück verwirft die Vorschau.
+  Helligkeit (20–100 %), Farbton (−180° bis +180°), Sättigung (0–200 %),
+  Kontrast (50–150 %), Dimmung mit Nacht- und Ruhezeiten sowie der Verlauf
+  werden unter `ambiente.imagen.<Szenen-ID>` im TV gespeichert.
+* **Verlauf unten** ist zunächst aus. Stärke und Höhe sind von 5 bis 100 %
+  wählbar. 55 % Stärke und 60 % Höhe entsprechen dem alten Verlauf.
+* Die Helligkeitstasten im Bild gelten ebenfalls für die aktuelle Szene.
+  Die bisherigen globalen Helligkeits- und Dimmwerte aus 1.8.1 dienen als
+  Startwerte. Eine Galerie teilt sich ein Profil für alle ihre Bilder.
+  **Bildwerte zurücksetzen** betrifft nur die aktive Szene.
+* Für das Symbol bei Bedarf `node tools/make-icon.js` ausführen.
+  Das bisherige Paket liegt in `build/archive/DeAmbient-Music-1.8.1.wgt`.
+
 ## Installation und Bedienung
 
 1. Auf dem Smartphone in der Dateien-App über SMB mit `192.168.1.31` als
@@ -36,6 +61,7 @@ Im Verzeichnis `~/DeAmbient-Mode` auf `feature/music-assistant` ausführen.
 
 ```bash
 tools/build-music.sh
+~/.local/share/deambient/venv/bin/python tests/picture.py
 ~/.local/share/deambient/venv/bin/python tests/check.py
 install -m 600 build/DeAmbient-Music.wgt ~/Downloads/DeAmbient-Music.wgt
 tools/update-music.sh

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.8.1';
+  var VERSION = '1.9.0';
   var S = window.AMBIENTE || {};
   var $ = function (id) { return document.getElementById(id); };
 
@@ -82,8 +82,8 @@
       nivelInactivo: masCercano(O.nivelInactivo, num(S.brilloInactivo) ? S.brilloInactivo * 100 : 15)
     };
   }
-  function leerAtenuacion() {
-    var def = atenuacionPorDefecto(), g = leer('atenuacion', {}) || {};
+  function leerAtenuacion(g) {
+    var def = atenuacionPorDefecto();
     var out = {};
     for (var k in def) {
       var v = g[k];
@@ -98,8 +98,8 @@
     idioma: leer('idioma', S.idioma || 'es'),
     escena: leer('escena', S.escenaInicial || 'aurora'),
     ubicacion: leer('ubicacion', { nombre: S.ciudad, lat: S.latitud, lon: S.longitud }),
-    brillo: (function (b) { return typeof b === 'number' && b >= 0.2 && b <= 1 ? b : 1; })(leer('brillo', 1)),
-    atenuacion: leerAtenuacion(),
+    imagen: null,
+    atenuacion: null,
     misAmbientes: (function (a) { return Array.isArray(a) ? a : []; })(leer('misAmbientes', [])),
     panelVisible: true
   };
@@ -773,6 +773,7 @@
   function aplicarEscena() {
     escenaActiva = buscarEscena(estado.escena);
     estado.escena = escenaActiva.id;
+    cargarImagen();
     cambiarClase('tipo-', escenaActiva.tipo);
 
     clearTimeout(temporizadorFotos);
@@ -813,6 +814,51 @@
     }
   }
 
+  // Picture profiles use stable scene IDs, independent of the current artwork or language.
+  var rangos = { brillo: [20, 100, 5], tono: [-180, 180, 5],
+    saturacion: [0, 200, 5], contraste: [50, 150, 5],
+    intensidad: [5, 100, 5], altura: [5, 100, 5] };
+  var valoresImagen = {};
+  Object.keys(rangos).forEach(function (clave) {
+    var r = rangos[clave], lista = [];
+    for (var v = r[0]; v <= r[1]; v += r[2]) lista.push(v);
+    valoresImagen[clave] = lista;
+  });
+
+  function cargarImagen(restablecer) {
+    // Use 1.8.1 preferences as read-only defaults for scenes without their own profile.
+    var anterior = leer('brillo', 1);
+    var perfil = restablecer ? {} : leer('imagen.' + estado.escena, {}) || {};
+    var inicial = { brillo: 100, tono: 0, saturacion: 100, contraste: 100,
+      sombra: perfil.sombra === true, intensidad: 55, altura: 60 };
+    if (!restablecer && typeof anterior === 'number' && anterior >= .2 && anterior <= 1) {
+      inicial.brillo = masCercano(valoresImagen.brillo, anterior * 100);
+    }
+    Object.keys(valoresImagen).forEach(function (clave) {
+      if (valoresImagen[clave].indexOf(perfil[clave]) >= 0) inicial[clave] = perfil[clave];
+    });
+    estado.imagen = inicial;
+    estado.atenuacion = leerAtenuacion(perfil.atenuacion || (!restablecer && leer('atenuacion', {})) || {});
+    previaBrillo = null;
+    inactivo = false;
+    reiniciarInactividad();
+    aplicarBrillo();
+  }
+
+  function guardarImagen() {
+    guardar('imagen.' + estado.escena, Object.assign({}, estado.imagen, { atenuacion: estado.atenuacion }));
+    previaBrillo = null;
+    aplicarBrillo();
+  }
+
+  function ajustarImagen(clave, valor) {
+    if (clave === 'sombra') {
+      if (typeof valor !== 'boolean') return;
+    } else if (!valoresImagen[clave] || valoresImagen[clave].indexOf(valor) < 0) return;
+    estado.imagen[clave] = valor;
+    guardarImagen();
+  }
+
   // ---------- Brillo, noche e inactividad ----------
   function esNoche() {
     var a = estado.atenuacion;
@@ -835,10 +881,23 @@
 
   // previaBrillo: { nivelNoche } o { nivelInactivo } en %, un nivel que se ve sin guardarlo
   // mientras se recorren las opciones del menú.
+  // Also used for picture controls. Back discards the preview without writing the scene profile.
   var previaBrillo = null;
   function aplicarBrillo() {
     var a = estado.atenuacion, p = previaBrillo || {};
-    var b = estado.brillo;
+    var imagen = estado.imagen;
+    function valor(k) { return p[k] === undefined ? imagen[k] : p[k]; }
+    var b = valor('brillo') / 100;
+    // Neutral settings avoid an extra compositing layer. Only the scene is colour corrected.
+    var filtros = [];
+    if (valor('tono')) filtros.push('hue-rotate(' + valor('tono') + 'deg)');
+    if (valor('saturacion') !== 100) filtros.push('saturate(' + valor('saturacion') + '%)');
+    if (valor('contraste') !== 100) filtros.push('contrast(' + valor('contraste') + '%)');
+    $('scene-picture').style.filter = filtros.join(' ') || 'none';
+    var sombra = $('sombra');
+    sombra.hidden = !imagen.sombra;
+    sombra.style.height = valor('altura') + '%';
+    sombra.style.opacity = valor('intensidad') / 100;
     if (p.nivelNoche !== undefined) b *= p.nivelNoche / 100;
     else if (esNoche()) b *= a.nivelNoche / 100;
     if (p.nivelInactivo !== undefined) b = Math.min(b, p.nivelInactivo / 100);
@@ -848,10 +907,8 @@
   }
 
   function cambiarBrillo(paso) {
-    estado.brillo = Math.round(Math.max(0.2, Math.min(1, estado.brillo + paso)) * 10) / 10;
-    guardar('brillo', estado.brillo);
-    aplicarBrillo();
-    aviso(T().brillo + ' ' + Math.round(estado.brillo * 100) + '%');
+    ajustarImagen('brillo', Math.max(20, Math.min(100, estado.imagen.brillo + paso * 100)));
+    aviso(T().brillo + ' ' + estado.imagen.brillo + '%');
   }
 
   var temporizadorAviso = null;
@@ -906,14 +963,16 @@
     restaurarReloj: function () {
       if (relojVisible !== estado.reloj) aplicarReloj();
     },
+    OPCIONES_IMAGEN: valoresImagen,
+    imagen: function (clave) { return estado.imagen[clave]; },
+    setImagen: ajustarImagen,
+    resetImagen: function () { cargarImagen(true); guardarImagen(); },
     OPCIONES_ATENUACION: OPCIONES_ATENUACION,
     atenuacion: function () { return estado.atenuacion; },
     setAtenuacion: function (clave, valor) {
       estado.atenuacion[clave] = valor;
-      guardar('atenuacion', estado.atenuacion);
-      previaBrillo = null;
       if (clave === 'minutos') reiniciarInactividad();
-      aplicarBrillo();
+      guardarImagen();
     },
     // Muestra un nivel sin guardarlo (al recorrer opciones en el menú): clave 'nivelNoche' o 'nivelInactivo'.
     previewAtenuacion: function (clave, valor) {
@@ -951,6 +1010,7 @@
     cajaReloj: function () { return document.body.classList.contains('oculto') ? null : cajaReloj; },
     reservaClima: function () { return document.body.classList.contains('oculto') ? { arriba: 0, abajo: 0, izq: 0, der: 0 } : reservaClima(); },
     borrarAmbiente: function (id) {
+      try { localStorage.removeItem('ambiente.imagen.' + id); } catch (ignore) {}
       estado.misAmbientes = estado.misAmbientes.filter(function (a) { return a.id !== id; });
       guardar('misAmbientes', estado.misAmbientes);
       if (estado.escena === id) { estado.escena = S.escenaInicial || 'aurora'; guardar('escena', estado.escena); }
@@ -1021,7 +1081,6 @@
   aplicarEscena();
   aplicarReloj();
   requestAnimationFrame(dibujar);
-  reiniciarInactividad();
   actualizarReloj();
   pintarClima();
   actualizarClima();

@@ -199,12 +199,12 @@
       items.push({ seccion: t.seccionAmbiente });
       items.push({ texto: t.ambientes, icono: 'ambientes', valor: nombreEscenaActual(), sub: 'ambientes' });
       items.push({ texto: t.crearAmbiente, icono: 'crear', sub: 'crear' });
-      items.push({ texto: t.musica, icono: 'musica', valor: nombreMusica(t), sub: 'musica' });
+      items.push({ texto: t.localMusic, icono: 'musica', valor: nombreMusica(t), sub: 'musica' });
       items.push({ seccion: t.seccionAjustes });
       if (window.NowPlaying) items.push({ texto: 'Music Assistant', icono: 'musica',
         valor: NowPlaying.enabled() ? t.si : t.no, sub: 'ma' });
       items.push({ texto: t.relojClima, icono: 'reloj', valor: t.opciones.tipo[r.tipo], sub: 'reloj' });
-      items.push({ texto: t.atenuacion, icono: 'atenuacion', valor: resumenAtenuacion(t), sub: 'atenuacion' });
+      items.push({ texto: t.picture, icono: 'brillo', valor: nombreEscenaActual(), sub: 'imagen' });
       items.push({ texto: t.ubicacion, icono: 'ubicacion', valor: App.ubicacion().nombre, sub: 'ubicacion' });
       items.push({ texto: t.idioma, icono: 'idioma', valor: t.nombreIdioma, sub: 'idioma' });
       return t.menu;
@@ -407,6 +407,26 @@
       return t.disenoClima;
     },
 
+    imagen: function (t) {
+      items.push({ seccion: nombreEscenaActual() });
+      function opcion(k) {
+        items.push({ texto: t[k], valor: valorImagen(k, App.imagen(k)), sub: 'imagen:' + k });
+      }
+      ['brillo', 'tono', 'saturacion', 'contraste'].forEach(opcion);
+      items.push({ texto: t.atenuacion, icono: 'atenuacion', valor: resumenAtenuacion(t), sub: 'atenuacion' });
+      items.push({ texto: t.sombra, interruptor: App.imagen('sombra'),
+        accion: function () { App.setImagen('sombra', !App.imagen('sombra')); } });
+      if (App.imagen('sombra')) ['intensidad', 'altura'].forEach(opcion);
+      items.push({ texto: t.resetPicture, sub: 'imagen:reset' });
+      return t.picture;
+    },
+    'imagen:reset': function (t) {
+      items.push({ texto: nombreEscenaActual(), info: true });
+      items.push({ texto: t.keepPicture, accion: atras });
+      items.push({ texto: t.resetPicture, peligro: true, accion: function () { App.resetImagen(); atras(); } });
+      return t.picture;
+    },
+
     atenuacion: function (t) {
       var a = App.atenuacion();
       items.push({ seccion: t.noche });
@@ -436,6 +456,9 @@
 
     musica: function (t) {
       var M = window.Musica, actual = M.actual();
+      items.push({ texto: t.localMusic, detalle: t.localHint, interruptor: M.habilitada(),
+        inicio: true, accion: function () { M.habilitar(!M.habilitada()); } });
+      if (!M.habilitada()) return t.localMusic;
       items.push({
         texto: t.sinMusica,
         icono: 'silencio',
@@ -447,7 +470,7 @@
       items.push({ seccion: t.radios });
       itemsBusqueda('radio', t, itemRadio);
       M.radios().forEach(function (r) { items.push(itemRadio(r)); });
-      return t.musica;
+      return t.localMusic;
     },
 
     'musica:usb': function (t) {
@@ -486,6 +509,19 @@
       return t.idioma;
     }
   };
+  function valorImagen(k, v) {
+    return k === 'tono' ? (v > 0 ? '+' : '') + v + '°' : v + '%';
+  }
+  Object.keys(App.OPCIONES_IMAGEN).forEach(function (k) {
+    NIVELES['imagen:' + k] = function (t) {
+      App.OPCIONES_IMAGEN[k].forEach(function (v) {
+        items.push({ texto: valorImagen(k, v), marcado: v === App.imagen(k),
+          previa: function () { App.previewAtenuacion(k, v); },
+          accion: function () { App.setImagen(k, v); atras(); } });
+      });
+      return t[k];
+    };
+  });
   GRUPOS.forEach(function (g) { NIVELES['ambientes:' + g] = nivelGrupo(g); });
 
   // ---------- Asistente de ambientes propios ----------
@@ -535,13 +571,13 @@
   // Cabecera (logo + nombre) y tarjeta del pie (versión y creador).
   function pintarMarco() {
     var t = App.t();
-    $('menu-logo').innerHTML = svg('logo');
+    $('menu-version').textContent = 'v' + App.VERSION;
     $('menu-app').textContent = t.nombreApp;
     var pie = $('menu-pie');
     pie.innerHTML = '';
     pie.appendChild(span('pie-icono', svg('info')));
     var datos = span('pie-datos');
-    [[t.version, App.VERSION], [t.creador, App.CREADOR]].forEach(function (par) {
+    [[t.version, 'DeAmbient Music ' + App.VERSION], [t.baseVersion, 'DeAmbient Mode 1.8.1'], [t.creador, App.CREADOR]].forEach(function (par) {
       var fila = span('pie-fila');
       fila.appendChild(span('pie-etiqueta'));
       fila.firstChild.textContent = par[0];
@@ -569,7 +605,8 @@
 
   function nombreMusica(t) {
     var M = window.Musica;
-    if (!M || !M.actual()) return t.musicaApagada;
+    if (!M || !M.habilitada()) return t.no;
+    if (!M.actual()) return t.si;
     return M.actual().nombre + (M.pausada() ? ' · ' + t.pausada : '');
   }
 

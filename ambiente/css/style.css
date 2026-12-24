@@ -10,11 +10,19 @@ html, body {
 }
 
 /* ---------- Fondos ---------- */
-#fondo, #video, #fotos, #sombra {
+#scene-picture, #fondo, #video, #fotos {
   position: absolute;
   top: 0;  right: 0;  bottom: 0;  left: 0;
   width: 1920px;
   height: 1080px;
+}
+#sombra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0,0,0,0), #000);
 }
 #fondo { transition: opacity 1.5s ease; }
 #video {
@@ -34,13 +42,6 @@ html, body {
 }
 .foto.visible { opacity: 1; }
 
-/* Sombra inferior para que el reloj se lea sobre video y fotos */
-#sombra {
-  background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 100%);
-  opacity: 0;
-  transition: opacity 1.2s ease;
-}
-
 body.tipo-minimal #fondo,
 body.tipo-video #fondo,
 body.tipo-fotos #fondo,
@@ -49,8 +50,6 @@ body.tipo-video #video.listo { opacity: 1; }
 /* Video dentro de una presentación propia de fotos y videos */
 body.presentacion-video #video.listo { opacity: 1; }
 body.tipo-fotos #fotos { opacity: 1; }
-body.tipo-video #sombra,
-body.tipo-fotos #sombra { opacity: 1; }
 
 /* Nada puede asomar fuera de la pantalla: si algo sobresale, la página se vuelve desplazable y un
    foco o un scroll la mueve, descuadrando fondo y reloj. */
@@ -94,9 +93,6 @@ body.modo-arte .foto.saliendo { transform: none; }
   opacity: 0;
   transition: opacity 1.5s ease;
   background-color: #2a2724;
-  background-image:
-    radial-gradient(ellipse 75% 65% at 50% 30%, rgba(255,243,226,.11), rgba(255,243,226,0) 70%),
-    linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%);
 }
 body.tipo-cuadros #cuadros { opacity: 1; }
 .cuadro {
@@ -290,7 +286,7 @@ body.sin-clima #barra-clima { display: none !important; }
 
 /* Barra · 5 días (arriba o abajo, opuesta al reloj) */
 body.clima-barra #barra-clima { display: block; left: 0; right: 0; height: 200px; }
-body.lado-abajo #barra-clima { bottom: 0; background: linear-gradient(0deg, rgba(0,0,0,.55), rgba(0,0,0,.35) 60%, rgba(0,0,0,0)); }
+body.lado-abajo #barra-clima { bottom: 0; text-shadow: 0 1px 6px #000; }
 body.lado-arriba #barra-clima { top: 0; background: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.35) 60%, rgba(0,0,0,0)); }
 body.clima-barra #barra-fila { left: 140px; width: 1640px; top: 0; bottom: 0; align-items: center; transform-origin: 100% 50%; }
 body.lado-abajo #barra-fila { padding-top: 20px; }
@@ -423,8 +419,9 @@ body.reloj-analogico.con-digital #fecha { margin-top: calc(12px * var(--escala))
   margin-right: 22px;
   border-radius: 16px;
   color: #fff;
-  background: linear-gradient(135deg, #5f7dff 0%, #9b7bff 100%);
+  background: url("../icon.png") center / cover;
 }
+#menu-version { margin-left: auto; color: #aae3d3; font-size: 24px; }
 #menu-app { font-size: 32px; font-weight: 500; letter-spacing: .5px; white-space: nowrap; }
 
 /* Título del nivel (solo en submenús; en la raíz mandan los títulos de sección) */

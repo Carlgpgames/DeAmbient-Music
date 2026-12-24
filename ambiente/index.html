@@ -9,14 +9,16 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <canvas id="fondo" width="192" height="108"></canvas>
-  <video id="video" muted loop playsinline preload="auto"></video>
-  <div id="fotos">
-    <div class="foto" id="fotoA"><canvas class="foto-fondo" width="32" height="18"></canvas></div>
-    <div class="foto" id="fotoB"><canvas class="foto-fondo" width="32" height="18"></canvas></div>
+  <div id="scene-picture">
+    <canvas id="fondo" width="192" height="108"></canvas>
+    <video id="video" muted loop playsinline preload="auto"></video>
+    <div id="fotos">
+      <div class="foto" id="fotoA"><canvas class="foto-fondo" width="32" height="18"></canvas></div>
+      <div class="foto" id="fotoB"><canvas class="foto-fondo" width="32" height="18"></canvas></div>
+    </div>
+    <div id="cuadros"></div>
   </div>
-  <div id="cuadros"></div>
-  <div id="sombra"></div>
+  <div id="sombra" hidden></div>
   <div id="barra-clima"><div id="barra-fila"></div></div>
   <div id="credito"><div id="credito-titulo"></div><div id="credito-autor"></div></div>
 
@@ -49,7 +51,7 @@
   </aside>
 
   <nav id="menu" aria-hidden="true">
-    <div id="menu-cabecera"><span id="menu-logo"></span><span id="menu-app"></span></div>
+    <div id="menu-cabecera"><span id="menu-logo"></span><span id="menu-app"></span><span id="menu-version"></span></div>
     <div id="menu-titulo"></div>
     <ul id="menu-lista"></ul>
     <div id="menu-pie"></div>

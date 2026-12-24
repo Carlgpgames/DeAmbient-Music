@@ -86,7 +86,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     js("sample({lightLevel:85});sample({lightLevel:NaN});sample({lightLevel:-1})")
     assert 15 < js("RoomLight.level()") < 100 and js("RoomLight.report().lux")==85
     snap('sensor')
-    keys(D,D,OK,D,OK,D,OK,BACK,BACK,BACK)
+    keys(D,D,D,OK,D,OK,D,OK,BACK,BACK,BACK)
     assert js("App.imagen('light')")==dict(enabled=True,min=20,max=55,daylight=1000,offset=0)
     keys(38)
     assert js("App.imagen('light').offset===10 && RoomLight.level()===47")
@@ -120,6 +120,29 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     keys(R,D,D,D,D,OK,*([D]*6),OK)
     page.wait_for_function("RoomLight.report().status==='unavailable'",timeout=6000)
     snap('unavailable')
+    keys(D,OK)
+    assert page.locator('#menu-titulo').text_content()=='Sensordetails'
+    assert 'Tizen LIGHT' in page.locator('#menu-lista').inner_text()
+    assert js("RoomLight.report().details.Tizen==='missing'")
+    snap('details')
+    js("window.dispatchEvent(Object.assign(new Event('devicelight'),{value:83}))")
+    assert js("RoomLight.report().lux===83 && RoomLight.level()!==null")
+    js("""window.tizen={systeminfo:{getCapabilities(){return {photometer:true}}},
+          sensorservice:{getDefaultSensor(){return {
+            start(cb){cb()},stop(){},unsetChangeListener(){},
+            setChangeListener(cb,interval){if(interval) throw TypeError('unsupported');window.changeLight=cb;},
+            getLightSensorData(cb,err){err({name:'ServiceNotAvailableError'});}
+          }}}};
+          RoomLight.retry()""")
+    page.wait_for_function("RoomLight.report().status==='unavailable'",timeout=6000)
+    assert js("RoomLight.report().details.Tizen==='waiting' && RoomLight.report().capability==='yes'")
+    js("changeLight({lightLevel:76})")
+    assert js("RoomLight.report().provider==='Tizen' && RoomLight.report().lux===76")
+    js("delete window.tizen;RoomLight.retry()")
+    keys(BACK)
+    page.wait_for_function("RoomLight.report().status==='unavailable'",timeout=6000)
+    page.wait_for_timeout(500)
+    print('PASS delayed TV events after initial timeout, read error, alternate listener and sensor details')
     assert 'Kein Lux-Wert' in page.locator('#menu-lista').inner_text()
     assert js("RoomLight.level()===null && atenuador.style.opacity==='0.4'")
     keys(BACK,BACK,BACK)

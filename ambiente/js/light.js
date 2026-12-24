@@ -11,8 +11,8 @@
     return value;
   }
   var cfg = profile(), changed, diagnostic = false, running = false;
-  var lux = null, provider = '', capability = 'unknown', status = 'off', reason = '';
-  var generation = 0, dispose, timeout, refresh, poll;
+  var lux = null, provider = '', capability = 'unknown', status = 'off', details = {};
+  var generation = 0, cleanup = [], timeout, refresh;
   function level() {
     if (!cfg.enabled || lux === null) return null;
     // More resolution in the dark. The daylight threshold sets the upper limit.
@@ -29,75 +29,117 @@
   function release() {
     generation++;
     clearTimeout(timeout);
-    clearInterval(poll);
-    if (dispose) { try { dispose(); } catch (ignore) {} }
-    dispose = null;
+    cleanup.forEach(function (stop) { try { stop(); } catch (ignore) {} });
+    cleanup = [];
   }
-  function probe(index) {
-    release();
-    var id = generation, sensor, last = 0;
-    provider = ['Tizen', 'AmbientLightSensor', 'devicelight'][index] || '';
-    status = provider ? 'testing' : 'unavailable';
-    notify();
-    if (!provider) return;
 
-    function fail(error) {
+  // Some firmware only reports changes. A timeout changes the menu message,
+  // never the subscription. Only readings in lux can drive the dimmer.
+  function probe() {
+    release();
+    var id = generation, expired = false;
+    var sources = ['Tizen', 'AmbientLightSensor', 'devicelight'];
+    var readings = {};
+    details = { Tizen: 'missing', AmbientLightSensor: 'missing', devicelight: 'missing' };
+    function update() {
       if (id !== generation) return;
-      if (error && /^(SecurityError|NotAllowedError|PermissionDeniedError)$/.test(error.name)) reason = 'blocked';
-      if (lux !== null) {
-        lux = null;
-        if (cfg.enabled) changed(true);
-      }
-      probe(index + 1);
-    }
-    function read(value) {
-      if (id !== generation || typeof value !== 'number' || !isFinite(value) || value < 0 || value > 200000) return;
-      clearTimeout(timeout);
-      last = Date.now();
       var before = level();
-      lux = value;
-      status = 'reading';
+      provider = '';
+      lux = null;
+      sources.some(function (name) {
+        if (details[name] !== 'reading') return false;
+        provider = name;
+        lux = readings[name];
+        return true;
+      });
+      status = lux !== null ? 'reading' : !expired ? 'testing' : 'unavailable';
+      if (status === 'unavailable' && sources.some(function (k) { return details[k] === 'blocked'; })) {
+        status = 'blocked';
+      }
       if (before !== level()) changed(true);
       notify();
     }
-    timeout = setTimeout(fail, 4500);
-    try {
-      if (index === 0) {
-        var service = window.tizen && tizen.sensorservice;
-        if (!service || !service.getDefaultSensor) return fail();
-        sensor = service.getDefaultSensor('LIGHT');
-        dispose = function () {
-          try { sensor.unsetChangeListener(); } catch (ignore) {}
-          sensor.stop();
-        };
-        var sample = function (data) { read(data && data.lightLevel); };
-        sensor.start(function () {
-          if (id !== generation) return;
-          try {
-            if (sensor.setChangeListener) sensor.setChangeListener(sample, 1500);
-          } catch (ignore) {}
-          if (sensor.getLightSensorData) {
-            function request() {
-              if (id !== generation || Date.now() - last < 14000) return;
-              try { sensor.getLightSensorData(sample, fail); } catch (e) { fail(e); }
-            }
-            poll = setInterval(request, 15000);
-            request();
-          }
-        }, fail);
-      } else if (index === 1) {
-        if (!window.AmbientLightSensor) return fail();
-        sensor = new window.AmbientLightSensor({ frequency: 1 });
-        dispose = function () { sensor.stop(); };
-        sensor.onreading = function () { read(sensor.illuminance); };
-        sensor.onerror = function (event) { fail(event.error); };
-        sensor.start();
-      } else {
-        var eventLight = function (event) { read(event.value); };
-        window.addEventListener('devicelight', eventLight);
-        dispose = function () { window.removeEventListener('devicelight', eventLight); };
+    function read(name, value) {
+      if (id !== generation || typeof value !== 'number' || !isFinite(value) || value < 0 || value > 200000) return;
+      if (details[name] === 'reading' && readings[name] === value) return;
+      readings[name] = value;
+      details[name] = 'reading';
+      update();
+    }
+    function fail(name, error) {
+      if (id !== generation) return;
+      var code = error && error.name;
+      details[name] = /^(SecurityError|NotAllowedError|PermissionDeniedError)$/.test(code) ? 'blocked' :
+        code === 'NotSupportedError' || code === 'NotFoundError' ? 'missing' : 'error';
+      update();
+    }
+    function nativeLight() {
+      var service = window.tizen && tizen.sensorservice;
+      if (!service || !service.getDefaultSensor) return;
+      var sensor = service.getDefaultSensor('LIGHT');
+      if (!sensor) return;
+      var poll, retry, last = 0, listener = false, stopped = false;
+      details.Tizen = 'waiting';
+      cleanup.push(function () {
+        stopped = true;
+        clearTimeout(retry);
+        clearInterval(poll);
+        try { sensor.unsetChangeListener(); } catch (ignore) {}
+        sensor.stop();
+      });
+      function sample(data) {
+        if (stopped || id !== generation || !data) return;
+        read('Tizen', data.lightLevel);
+        if (details.Tizen === 'reading') last = Date.now();
       }
-    } catch (e) { fail(e); }
+      function request(secondTry) {
+        if (stopped || id !== generation || !sensor.getLightSensorData) return;
+        function problem(error) {
+          if (stopped || id !== generation) return;
+          // One unsuccessful read must not tear down a working change listener.
+          if (!secondTry && !last) {
+            retry = setTimeout(function () { if (!last) request(true); }, 1500);
+          } else if (!listener || (error && error.name === 'SecurityError')) fail('Tizen', error);
+        }
+        try { sensor.getLightSensorData(sample, problem); } catch (error) { problem(error); }
+      }
+      sensor.start(function () {
+        if (stopped || id !== generation) return;
+        if (sensor.setChangeListener) {
+          try { sensor.setChangeListener(sample, 1500); listener = true; }
+          catch (first) {
+            try { sensor.setChangeListener(sample); listener = true; }
+            catch (e) { if (!sensor.getLightSensorData) fail('Tizen', e); }
+          }
+        }
+        request(false);
+        if (sensor.getLightSensorData) poll = setInterval(function () {
+          if (Date.now() - last >= 14000 && details.Tizen !== 'blocked' && details.Tizen !== 'missing') request(true);
+        }, 15000);
+      }, function (e) { fail('Tizen', e); });
+    }
+    function browserLight() {
+      if (!window.AmbientLightSensor) return;
+      var sensor;
+      try { sensor = new window.AmbientLightSensor({frequency: 1}); }
+      catch (error) {
+        if (error.name !== 'TypeError' && error.name !== 'RangeError') throw error;
+        sensor = new window.AmbientLightSensor();
+      }
+      details.AmbientLightSensor = 'waiting';
+      cleanup.push(function () { sensor.onreading = sensor.onerror = null; sensor.stop(); });
+      sensor.onreading = function () { read('AmbientLightSensor', sensor.illuminance); };
+      sensor.onerror = function (event) { fail('AmbientLightSensor', event.error); };
+      sensor.start();
+    }
+    var eventLight = function (event) { read('devicelight', event.value); };
+    if ('ondevicelight' in window || window.DeviceLightEvent) details.devicelight = 'waiting';
+    window.addEventListener('devicelight', eventLight);
+    cleanup.push(function () { window.removeEventListener('devicelight', eventLight); });
+    try { nativeLight(); } catch (nativeError) { fail('Tizen', nativeError); }
+    try { browserLight(); } catch (webError) { fail('AmbientLightSensor', webError); }
+    update();
+    timeout = setTimeout(function () { expired = true; update(); }, 4500);
   }
   function sync(force) {
     var need = (diagnostic || cfg.enabled) && !document.hidden;
@@ -106,13 +148,19 @@
     var previous = level();
     lux = null;
     capability = 'unknown';
-    reason = '';
+    details = {};
     if (need) {
       try {
         var flag = tizen.systeminfo.getCapability('http://tizen.org/feature/sensor.photometer');
         if (typeof flag === 'boolean') capability = flag ? 'yes' : 'no';
       } catch (ignore) {}
-      probe(0);
+      if (capability === 'unknown') {
+        try {
+          var legacy = tizen.systeminfo.getCapabilities().photometer;
+          if (typeof legacy === 'boolean') capability = legacy ? 'yes' : 'no';
+        } catch (ignore) {}
+      }
+      probe();
     } else {
       release();
       provider = '';
@@ -124,14 +172,14 @@
     profile: profile, limits: limits, level: level,
     configure: function (settings, callback) { cfg = settings; changed = callback; sync(); },
     diagnose: function (open) {
-      var retry = open && !diagnostic && status === 'unavailable';
+      var retry = open && !diagnostic && (status === 'unavailable' || status === 'blocked');
       diagnostic = open;
       sync(retry);
     },
     retry: function () { sync(true); },
     report: function () {
       return { lux: lux, provider: provider, capability: capability,
-        status: status === 'unavailable' && reason ? reason : status };
+        status: status, details: Object.assign({}, details) };
     }
   };
   document.addEventListener('visibilitychange', function () { sync(); });

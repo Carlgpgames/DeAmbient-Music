@@ -437,6 +437,7 @@
       if (value !== null) items.push({ texto: l.level, sensor: true, info: true, valor: value + '%' });
       else items.push({ texto: report.lux === null ? l.fallback : l.manual, sensor: true, info: true,
         valor: App.imagen('brillo') + '%' });
+      items.push({ texto: l.details, sub: 'light:details' });
       items.push({ texto: l.retry, accion: RoomLight.retry });
       ['min', 'max', 'daylight', 'offset'].forEach(function (k) {
         var values = RoomLight.limits[k];
@@ -445,6 +446,20 @@
           accion: function () { App.setLight(k, values[(values.indexOf(cfg[k]) + 1) % values.length]); } });
       });
       return l.name;
+    },
+    'light:details': function (t) {
+      var l = t.light, r = RoomLight.report();
+      items.push({ texto: l[r.status], sensor: true, info: true,
+        valor: r.lux === null ? '' : (Math.round(r.lux * 10) / 10) + ' lx' });
+      items.push({ texto: l.sensor, sensor: true, info: true, valor: l[r.capability] });
+      ['Tizen', 'AmbientLightSensor', 'devicelight'].forEach(function (k) {
+        var state = r.details[k];
+        items.push({ texto: k === 'Tizen' ? 'Tizen LIGHT' : k, sensor: true, info: true,
+          valor: state === 'reading' ? l.valid : l[state] });
+      });
+      items.push({ texto: l.change, sensor: true, info: true });
+      items.push({ texto: l.retry, accion: RoomLight.retry });
+      return l.details;
     },
     intervalo: function (t) {
       App.INTERVALOS.forEach(function (v) {
@@ -597,7 +612,7 @@
     var t = App.t();
     var f = NIVELES[nivel()];
     if (!f) { pila = ['raiz']; claves = [null]; f = NIVELES.raiz; }
-    RoomLight.diagnose(nivel() === 'light');
+    RoomLight.diagnose(nivel() === 'light' || nivel() === 'light:details');
     var texto = f(t);
     var scope = $('menu-scene');
     scope.hidden = pila[1] !== 'imagen' && pila[1] !== 'ma';

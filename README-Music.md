@@ -7,12 +7,12 @@ aus. Bei Bedarf unter Ort die Stadt einstellen und Wetter einschalten.
 Bilder behalten das Seitenverhältnis. Die Galerie nutzt die volle Bildfläche
 mit weichen Rändern, wenn das Format vom TV abweicht.
 
-## Version 1.10.0
+## Version 1.10.1
 
-Mit Apps2Samsung die Datei `DeAmbient-Music-1.10.0.wgt` als Update installieren.
-Falls Apps2Samsung selbst signiert, dasselbe Profil wie bei 1.9.1 verwenden.
+Mit Apps2Samsung die Datei `DeAmbient-Music-1.10.1.wgt` als Update installieren.
+Falls Apps2Samsung selbst signiert, dasselbe Profil wie bei 1.10.0 verwenden.
 Die bisherige Installation beibehalten, damit der lokale Speicher erhalten bleibt.
-Die vorige Version liegt unter `build/archive/DeAmbient-Music-1.9.1.wgt`.
+Die vorige Version liegt unter `build/archive/DeAmbient-Music-1.10.0.wgt`.
 
 ### Einstellungen je Szene
 
@@ -33,12 +33,17 @@ Galerie teilen sich die Einstellungen.
 
 ### Lichtsensor am TV prüfen
 
-1. **Bild je Szene → Lichtsensor** öffnen. Die Messung beginnt auch bei
-   ausgeschalteter Automatik. Bis zu 14 Sekunden warten. Die App prüft den
-   Tizen-Dienst LIGHT, AmbientLightSensor und das ältere devicelight-Ereignis.
-2. Die Raumbeleuchtung verändern und prüfen, ob sich der Lux-Wert entsprechend
-   ändert. Die Photometer-Angabe allein belegt keinen Zugriff. Ohne gültigen
-   Messwert bleibt die manuelle Helligkeit aktiv. Der Test lässt sich wiederholen.
+1. **Bild je Szene → Lichtsensor → Sensordetails** öffnen. Die Messung
+   beginnt auch bei ausgeschalteter Automatik. Die App prüft Tizen LIGHT,
+   AmbientLightSensor und devicelight gleichzeitig. Seit 1.10.1 bleiben
+   die Listener nach der ersten Wartezeit aktiv, solange das Sensormenü offen
+   oder die Automatik aktiv und die App im Vordergrund ist.
+2. Die Raumbeleuchtung deutlich verändern und etwa 20 Sekunden beobachten.
+   Die Angabe zum Photometer ist eine Geräteinformation. Entscheidend ist ein
+   Lux-Wert, der auf Lichtänderungen reagiert. „Nicht gemeldet“ bedeutet,
+   dass die Schnittstelle für die App nicht erkennbar ist. „Wartet auf Wert“
+   bedeutet, dass noch kein Messwert vorliegt. Bei ausbleibenden Messwerten
+   bleibt die manuelle Helligkeit aktiv. Keine externe Lichtquelle wird abgefragt.
 3. Bei funktionierender Messung **Automatische Helligkeit** für die Szene
    einschalten. Die Voreinstellung reicht von 15 % bei 0 lx bis 100 % bei
    500 lx. Mit OK lassen sich Minimum, Maximum und die Lux-Schwelle anpassen.

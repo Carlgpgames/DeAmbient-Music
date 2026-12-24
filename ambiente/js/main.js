@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.10.0';
+  var VERSION = '1.10.1';
   var S = window.AMBIENTE || {};
   var $ = function (id) { return document.getElementById(id); };
 

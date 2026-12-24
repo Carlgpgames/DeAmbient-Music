@@ -357,6 +357,8 @@ Object.assign(window.TEXTOS.en, { intervalo: 'Change picture', fija: 'Off · Kee
 Object.assign(window.TEXTOS.es, { intervalo: 'Cambio de imagen', fija: 'No cambiar' });
 
 window.TEXTOS.de.light = {
+  details: 'Sensordetails', missing: 'Nicht gemeldet', waiting: 'Wartet auf Wert', error: 'Lesefehler', valid: 'Messwert da',
+  change: 'Ändere die Raumbeleuchtung und beobachte den Lux-Wert.',
   scene: 'Nur für diese Szene', general: 'Allgemein', name: 'Lichtsensor',
   auto: 'Automatische Helligkeit', min: 'Minimum', max: 'Maximum', daylight: 'Maximum ab', offset: 'Korrektur', source: 'Messquelle',
   retry: 'Sensor erneut prüfen', manual: 'Manuelle Helligkeit', level: 'Zielhelligkeit',
@@ -365,6 +367,8 @@ window.TEXTOS.de.light = {
   fallback: 'Ohne Messwert gilt die manuelle Helligkeit.', off: 'Aus'
 };
 window.TEXTOS.en.light = {
+  details: 'Sensor details', missing: 'Not reported', waiting: 'Waiting', error: 'Read error', valid: 'Reading received',
+  change: 'Change the room lighting and watch the lux reading.',
   scene: 'This scene only', general: 'General', name: 'Light sensor',
   auto: 'Auto brightness', min: 'Minimum', max: 'Maximum', daylight: 'Maximum at', offset: 'Adjustment', source: 'Source',
   retry: 'Check sensor again', manual: 'Manual brightness', level: 'Target brightness',
@@ -373,6 +377,8 @@ window.TEXTOS.en.light = {
   fallback: 'Without a reading, manual brightness applies.', off: 'Off'
 };
 window.TEXTOS.es.light = {
+  details: 'Detalles del sensor', missing: 'No detectado', waiting: 'En espera', error: 'Error de lectura', valid: 'Lectura recibida',
+  change: 'Cambia la luz de la habitación y observa la lectura en lux.',
   scene: 'Solo esta escena', general: 'General', name: 'Sensor de luz',
   auto: 'Brillo automático', min: 'Mínimo', max: 'Máximo', daylight: 'Máximo desde', offset: 'Ajuste', source: 'Fuente',
   retry: 'Volver a probar', manual: 'Brillo manual', level: 'Brillo objetivo',

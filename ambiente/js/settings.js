@@ -7,13 +7,13 @@ window.AMBIENTE = {
   longitud: -70.6693,
 
   // Idioma inicial: 'es' o 'en'
-  idioma: 'es',
+  idioma: 'de',
 
   // Formato de hora: true = 24 h, false = 12 h
   formato24h: true,
 
   // Ambiente inicial: 'aurora', 'minimal', 'fotos' o el id de un video de la lista de abajo
-  escenaInicial: 'cascada',
+  escenaInicial: 'nga-paisajes',
 
   // Horario nocturno: entre estas horas se baja el brillo automáticamente.
   nocheDesde: 23,

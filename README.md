@@ -1,3 +1,5 @@
+[DeAmbient Music · Installation, Bedienung und Rückfall auf gserver](README-Music.md)
+
 # DeAmbient Mode
 
 **An open-source replacement for Samsung's discontinued Ambient Mode, for The Frame and other Tizen TVs.**

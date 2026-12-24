@@ -24,3 +24,6 @@ Thumbs.db
 node_modules/
 .vscode/
 .idea/
+
+__pycache__/
+ambiente/js/ma-local.js

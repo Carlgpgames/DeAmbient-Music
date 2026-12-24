@@ -1,0 +1,36 @@
+#np {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  display: flex;
+  align-items: center;
+  width: 49em;
+  box-sizing: border-box;
+  padding: .83em 1.12em;
+  border-radius: 1.06em;
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: 0 10px 44px rgba(0,0,0,.24);
+  color: #fff;
+  opacity: 0;
+  transform: translate(-50%, 12px);
+  pointer-events: none;
+  transition: opacity .42s ease, transform .42s ease;
+  text-shadow: 0 1px 6px rgba(0,0,0,.36);
+}
+body:not(.menu-abierto) #np.visible { opacity: 1; transform: translate(-50%, 0); }
+#np-cover { width: 4em; height: 4em; object-fit: cover; border-radius: .53em; margin-right: .95em; }
+#np-text { flex: 1; min-width: 0; }
+#np-text > div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#np-label { font-size: .57em; font-weight: 600; text-transform: uppercase; letter-spacing: .13em; color: #b3e7dc; }
+#np-player { margin-left: 1em; color: rgba(255,255,255,.71); }
+#np-title { font-size: 1.26em; font-weight: 600; line-height: 1.28; margin: .08em 0; }
+#np-byline { font-size: .86em; color: rgba(255,255,255,.84); }
+#np-time { margin-left: 1.6em; width: 12em; }
+#np-times { display: flex; justify-content: space-between; font-size: .8em; font-variant-numeric: tabular-nums; }
+#np-left { opacity: .75; }
+#np-track { background: rgba(255,255,255,.26); height: .18em; border-radius: .2em; margin-top: .42em; overflow: hidden; }
+#np-progress { height: 100%; background: #b3e7dc; transform-origin: left; }
+body.np-open:not(.menu-abierto).pos-abajo-izq #panel,
+body.np-open:not(.menu-abierto).pos-abajo-der #panel,
+body.np-open:not(.menu-abierto).lado-abajo #barra-clima,
+body.np-open:not(.menu-abierto) #credito.visible { opacity: 0; }

@@ -1,0 +1,18 @@
+name: deambient
+services:
+  bridge:
+    build: .
+    network_mode: host
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    mem_limit: 96m
+    cpus: 0.35
+    environment:
+      BIND: 192.168.1.31
+      TV: 192.168.1.141
+    volumes:
+      - ${HOME}/.local/share/deambient/ma.token:/ma.token:ro
+      - ${HOME}/.local/share/deambient/tv.key:/tv.key:ro

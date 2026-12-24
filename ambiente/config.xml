@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://local/ambiente" version="1.8.1" viewmodes="maximized">
-    <tizen:application id="AmbFrame01.Ambiente" package="AmbFrame01" required_version="2.3"/>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://local/deambientmusic" version="1.8.1" viewmodes="maximized">
+    <tizen:application id="AmbMusic01.DeAmbientMusic" package="AmbMusic01" required_version="2.3"/>
     <content src="index.html"/>
     <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
     <icon src="icon.png"/>
-    <name>Ambiente</name>
+    <name>DeAmbient Music</name>
     <access origin="*" subdomains="true"/>
     <tizen:privilege name="http://tizen.org/privilege/internet"/>
     <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>

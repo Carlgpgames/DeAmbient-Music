@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="de">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=1920, height=1080">
-  <title>Ambiente</title>
+  <title>DeAmbient Music</title>
+  <link rel="stylesheet" href="css/now-playing.css">
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -34,6 +35,19 @@
     </div>
   </main>
 
+  <aside id="np" aria-hidden="true">
+    <img id="np-cover" alt="" hidden>
+    <div id="np-text">
+      <div id="np-label"><span id="np-status"></span><span id="np-player"></span></div>
+      <div id="np-title"></div>
+      <div id="np-byline"></div>
+    </div>
+    <div id="np-time">
+      <div id="np-times"><span id="np-elapsed"></span><span id="np-left"></span></div>
+      <div id="np-track"><div id="np-progress"></div></div>
+    </div>
+  </aside>
+
   <nav id="menu" aria-hidden="true">
     <div id="menu-cabecera"><span id="menu-logo"></span><span id="menu-app"></span></div>
     <div id="menu-titulo"></div>
@@ -56,6 +70,8 @@
   <script src="js/cuadros.js"></script>
   <script src="js/main.js"></script>
   <script src="js/musica.js"></script>
+  <script src="js/ma-local.js"></script>
+  <script src="js/now-playing.js"></script>
   <script src="js/menu.js"></script>
 </body>
 </html>

@@ -29,11 +29,11 @@
     tipo: S.formato24h === false ? 'digital12' : 'digital',
     fuente: 'sistema',
     tamano: 'mediano',
-    posicion: 'abajo-izq',
+    posicion: 'arriba-izq',
     formatoFecha: 'larga',
     diseno: 'linea',
     fecha: true,
-    clima: true,
+    clima: false,
     musica: true
   };
   function leerReloj() {
@@ -95,7 +95,7 @@
 
   var estado = {
     reloj: leerReloj(),
-    idioma: leer('idioma', S.idioma === 'en' ? 'en' : 'es'),
+    idioma: leer('idioma', S.idioma || 'es'),
     escena: leer('escena', S.escenaInicial || 'aurora'),
     ubicacion: leer('ubicacion', { nombre: S.ciudad, lat: S.latitud, lon: S.longitud }),
     brillo: (function (b) { return typeof b === 'number' && b >= 0.2 && b <= 1 ? b : 1; })(leer('brillo', 1)),
@@ -151,10 +151,10 @@
     var lista = [];
     estado.misAmbientes.forEach(function (a) { lista.push(escenaPropia(a)); });
     (window.Videos ? window.Videos.lista() : []).forEach(function (v) {
-      lista.push({ id: v.id, tipo: 'video', grupo: v.grupo, nombre: v[estado.idioma] || v.es || v.id, autor: v.autor });
+      lista.push({ id: v.id, tipo: 'video', grupo: v.grupo, nombre: v[estado.idioma] || v.en || v.es || v.id, autor: v.autor });
     });
     (S.galerias || []).forEach(function (g) {
-      lista.push({ id: g.id, tipo: 'fotos', galeria: g, nombre: g[estado.idioma] || g.es || g.id,
+      lista.push({ id: g.id, tipo: 'fotos', galeria: g, nombre: g[estado.idioma] || g.en || g.es || g.id,
         detalle: (T().grupos[g.grupo] || '') + ' · ' + (window.Galerias ? window.Galerias.nombreFuente(g.fuente) : g.fuente) });
     });
     lista.push({ id: 'aurora', tipo: 'aurora', nombre: T().escenas.aurora });
@@ -992,6 +992,7 @@
     }
 
     switch (ev.keyCode) {
+      case TECLA.IZQ: if (!window.NowPlaying || !NowPlaying.toggle()) return; break;
       case TECLA.DER: window.Menu.abrir(); break;
       case TECLA.ARRIBA: cambiarBrillo(0.1); break;
       case TECLA.ABAJO: cambiarBrillo(-0.1); break;

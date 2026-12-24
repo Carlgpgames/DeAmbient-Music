@@ -1,0 +1,171 @@
+// Read-only. The TV sends one subscription per connection and no playback commands.
+(function () {
+  'use strict';
+  var key = 'ambiente.nowPlaying', $ = function (id) { return document.getElementById('np' + id); };
+  var cfg = { enabled: false, mode: 'auto', changes: true, seconds: 10, cover: true,
+    progress: true, transparency: 25, size: 26, server: '192.168.1.31', player: '' };
+  try {
+    var saved = JSON.parse(localStorage.getItem(key));
+    Object.keys(cfg).forEach(function (k) {
+      if (saved && typeof saved[k] === typeof cfg[k]) cfg[k] = saved[k];
+    });
+  } catch (ignore) {}
+  var socket, retry, timeout, ticker, hideTimer, delay = 1000;
+  var state = {}, players = {}, since = 0, shown = false, online = false;
+
+  function clock(s) {
+    s = Math.max(0, Math.floor(s));
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60);
+  }
+  function tick() {
+    var length = state.duration || 0;
+    var pos = (state.elapsed || 0) + (state.state === 'playing' ? (performance.now() - since) / 1000 : 0);
+    if (length) pos = Math.min(length, pos);
+    $('-elapsed').textContent = clock(pos);
+    $('-left').textContent = length ? '−' + clock(length - Math.floor(pos)) : 'LIVE';
+    $('-track').hidden = !cfg.progress || !length;
+    $('-progress').style.transform = 'scaleX(' + (length ? pos / length : 0) + ')';
+  }
+  function show(on) {
+    shown = on;
+    document.body.classList.toggle('np-open', shown);
+    clearTimeout(hideTimer);
+    clearInterval(ticker);
+    $('').classList.toggle('visible', shown);
+    $('').setAttribute('aria-hidden', String(!shown));
+    if (!shown) return;
+    tick();
+    if (state.state === 'playing') ticker = setInterval(tick, 1000);
+    if (cfg.mode !== 'always' || state.state !== 'playing') {
+      hideTimer = setTimeout(function () { show(false); }, cfg.seconds * 1000);
+    }
+  }
+  function refreshMenu() {
+    if (window.Menu && Menu.abierto() && document.getElementById('buscar') &&
+        document.getElementById('buscar').getAttribute('data-tipo') === 'server') Menu.refrescar();
+  }
+  function render() {
+    var t = App.t().ma;
+    $('').style.fontSize = cfg.size + 'px';
+    $('').style.backgroundColor = 'rgba(16,20,25,' + (1 - cfg.transparency / 100) + ')';
+    $('-title').textContent = state.title || t.unknown;
+    $('-byline').textContent = [state.artist, state.album].filter(Boolean).join('   ·   ');
+    $('-status').textContent = state.state === 'paused' ? App.t().pausada : t.playing;
+    $('-player').textContent = players[state.player] || '';
+    if (typeof state.cover === 'string' && state.cover !== $('-cover').getAttribute('src')) {
+      $('-cover').hidden = true;
+      if (cfg.cover && state.cover.indexOf('data:image/jpeg;base64,') === 0) $('-cover').src = state.cover;
+      else $('-cover').removeAttribute('src');
+    }
+    if (shown) tick();
+  }
+  $('-cover').onload = function () { this.hidden = !cfg.cover; };
+  $('-cover').onerror = function () { this.hidden = true; };
+
+  function update(data) {
+    var changed = data.track !== state.track || data.title !== state.title || data.artist !== state.artist;
+    var transition = data.state !== state.state;
+    var redraw = !online || JSON.stringify(players) !== JSON.stringify(data.players);
+    players = data.players || {};
+    online = true;
+    state = data;
+    since = performance.now();
+    if (redraw) refreshMenu();
+    if (state.state !== 'playing' && state.state !== 'paused') { show(false); return; }
+    render();
+    if (state.state === 'paused') {
+      if (transition && shown) show(true);
+    } else if (transition || (changed && cfg.changes)) show(true);
+  }
+  function reset() {
+    clearTimeout(retry);
+    clearTimeout(timeout);
+    if (socket) {
+      socket.onclose = socket.onmessage = socket.onopen = null;
+      socket.close();
+      socket = null;
+    }
+    online = false;
+    state = {};
+    show(false);
+  }
+  function reconnect() {
+    reset();
+    refreshMenu();
+    retry = setTimeout(connect, delay);
+    delay = Math.min(60000, delay * 2);
+  }
+  function connect() {
+    reset();
+    if (!cfg.enabled || cfg.mode === 'off' || document.hidden || !window.MA_KEY) return;
+    try {
+      socket = new WebSocket('ws://' + cfg.server + ':18765/tv');
+      timeout = setTimeout(reconnect, 14000);
+      socket.onopen = function () {
+        socket.send(JSON.stringify({ key: window.MA_KEY, player: cfg.player, cover: cfg.cover }));
+      };
+      socket.onmessage = function (event) {
+        try {
+          var packet = JSON.parse(event.data);
+          if (!packet.heartbeat) update(packet);
+          clearTimeout(timeout);
+          timeout = setTimeout(reconnect, 55000);
+          delay = 1000;
+        } catch (ignore) { reconnect(); }
+      };
+      socket.onclose = reconnect;
+    } catch (ignore) { reconnect(); }
+  }
+  function save(k, value) {
+    cfg[k] = value;
+    try { localStorage.setItem(key, JSON.stringify(cfg)); } catch (ignore) {}
+    if (['server', 'enabled', 'mode', 'player', 'cover'].indexOf(k) !== -1) connect();
+    else if (shown) { render(); show(true); }
+  }
+  function settings(items, t) {
+    var m = t.ma;
+    function option(k, label, values, names) {
+      var i = values.indexOf(cfg[k]);
+      items.push({ texto: label, valor: names ? names[i] : String(cfg[k]),
+        accion: function () { save(k, values[(i + 1) % values.length]); } });
+    }
+    function toggle(k, label, hint) {
+      items.push({ texto: label, detalle: hint, interruptor: cfg[k], accion: function () { save(k, !cfg[k]); } });
+    }
+    toggle('enabled', 'Music Assistant', m.hint);
+    option('mode', m.bar, ['off', 'always', 'auto'], [t.no, m.always, m.auto]);
+    var ids = [''].concat(Object.keys(players));
+    if (ids.indexOf(cfg.player) < 0) ids.push(cfg.player);
+    option('player', m.player, ids, ids.map(function (id) {
+      return id ? players[id] || id : m.auto + (players['587783247'] ? ' · Denon' : '');
+    }));
+    toggle('changes', m.changes);
+    option('seconds', m.duration, [5, 10, 15, 30], ['5 s', '10 s', '15 s', '30 s']);
+    toggle('cover', m.cover);
+    toggle('progress', m.progress);
+    option('transparency', m.transparency, [10, 25, 40, 55, 70], ['10%', '25%', '40%', '55%', '70%']);
+    option('size', t.tamano, [22, 26, 31], [t.opciones.tamano.pequeno, t.opciones.tamano.mediano, t.opciones.tamano.grande]);
+    items.push({ seccion: online ? m.connected : cfg.enabled && cfg.mode !== 'off' ? t.sinConexion : t.no });
+    items.push({ buscar: 'server' });
+  }
+  window.NowPlaying = {
+    settings: settings,
+    enabled: function () { return cfg.enabled; },
+    server: function () { return cfg.server; },
+    setServer: function (value) {
+      value = value.trim();
+      if (/^192\.168\.1\.[1-9]\d?\d?$/.test(value) && Number(value.split('.')[3]) < 255) save('server', value);
+      else App.aviso(App.t().maServer, 3000);
+    },
+    toggle: function () {
+      if (!cfg.enabled || cfg.mode === 'off') return false;
+      if (state.state === 'playing' || state.state === 'paused') { render(); show(!shown); }
+      else App.aviso(online ? App.t().sinMusica : App.t().sinConexion, 2200);
+      return true;
+    }
+  };
+  document.addEventListener('visibilitychange', connect);
+  window.addEventListener('online', connect);
+  connect();
+})();

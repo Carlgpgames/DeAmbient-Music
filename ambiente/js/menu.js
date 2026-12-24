@@ -16,6 +16,7 @@
   var items = [];
   // Buscadores del menú (ciudades y radios). estado: '', 'buscando', 'vacio', 'error'
   var busquedas = {
+    server: { texto: '', pista: 'maServer' },
     ciudad: { texto: '', estado: '', resultados: [], nivel: 'ubicacion', pista: 'buscarCiudad' },
     radio: { texto: '', estado: '', resultados: [], nivel: 'musica', pista: 'buscarRadio' }
   };
@@ -200,6 +201,8 @@
       items.push({ texto: t.crearAmbiente, icono: 'crear', sub: 'crear' });
       items.push({ texto: t.musica, icono: 'musica', valor: nombreMusica(t), sub: 'musica' });
       items.push({ seccion: t.seccionAjustes });
+      if (window.NowPlaying) items.push({ texto: 'Music Assistant', icono: 'musica',
+        valor: NowPlaying.enabled() ? t.si : t.no, sub: 'ma' });
       items.push({ texto: t.relojClima, icono: 'reloj', valor: t.opciones.tipo[r.tipo], sub: 'reloj' });
       items.push({ texto: t.atenuacion, icono: 'atenuacion', valor: resumenAtenuacion(t), sub: 'atenuacion' });
       items.push({ texto: t.ubicacion, icono: 'ubicacion', valor: App.ubicacion().nombre, sub: 'ubicacion' });
@@ -466,8 +469,14 @@
       return t.miMusica;
     },
 
+    ma: function (t) {
+      busquedas.server.texto = NowPlaying.server();
+      NowPlaying.settings(items, t);
+      return 'Music Assistant';
+    },
+
     idioma: function (t) {
-      [['es', 'Español'], ['en', 'English']].forEach(function (par) {
+      [['es', 'Español'], ['en', 'English'], ['de', 'Deutsch']].forEach(function (par) {
         items.push({
           texto: par[1],
           marcado: App.idioma() === par[0],
@@ -626,7 +635,7 @@
       campo.appendChild(input);
       var pista = document.createElement('small');
       pista.className = 'pista';
-      pista.textContent = App.t().pistaEspacio; // el teclado de la TV no tiene barra espaciadora
+      pista.textContent = it.buscar === 'server' ? App.t().maServer : App.t().pistaEspacio; // el teclado de la TV no tiene barra espaciadora
       campo.appendChild(pista);
       li.appendChild(campo);
       li.className = clases.join(' ');
@@ -883,14 +892,17 @@
     var k = ev.keyCode;
     if (k === TECLA.OK || k === IME_LISTO) {
       input.blur();
-      buscar(input.getAttribute('data-tipo'), input.value);
+      if (input.getAttribute('data-tipo') === 'server') {
+        NowPlaying.setServer(input.value);
+        pintar();
+      } else buscar(input.getAttribute('data-tipo'), input.value);
     } else if (k === IME_CANCELAR || k === TECLA.ESC || k === TECLA.RETURN) {
       input.blur();
     } else if (k === TECLA.ABAJO || k === TECLA.ARRIBA) {
       busquedas[input.getAttribute('data-tipo')].texto = input.value;
       input.blur();
       mover(k === TECLA.ABAJO ? 1 : -1);
-    } else if (k === TECLA.DER && input.value && input.selectionStart === input.value.length &&
+    } else if (input.getAttribute('data-tipo') !== 'server' && k === TECLA.DER && input.value && input.selectionStart === input.value.length &&
         input.selectionEnd === input.value.length && input.value.charAt(input.value.length - 1) !== ' ') {
       // ▶ con el cursor al final agrega un espacio (el teclado de la TV no lo tiene).
       input.value += ' ';

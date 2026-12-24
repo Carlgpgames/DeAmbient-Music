@@ -257,3 +257,78 @@ window.TEXTOS = {
     porcentaje: function (p) { return p + '%'; }
   }
 };
+
+window.TEXTOS.de = Object.assign({}, window.TEXTOS.en, {
+  dias: ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],
+  meses: ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],
+  fecha: function (d, n, m) { return d + ', ' + n + '. ' + m; },
+  diasCortos: ['So','Mo','Di','Mi','Do','Fr','Sa'],
+  mesesCortos: ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],
+  fechaCorta: function (d, n, m) { return d + ' ' + n + '. ' + m; },
+  fechaSemana: function (d, n, m, w) { return d + ' ' + n + '. ' + m + ' · KW ' + w; },
+  diasAbrev: ['SO','MO','DI','MI','DO','FR','SA'],
+  clima: { despejado:'Klar', nocheDespejada:'Klare Nacht', parcial:'Heiter', nublado:'Bewölkt',
+    niebla:'Nebel', llovizna:'Nieselregen', lluvia:'Regen', nieve:'Schnee', chubascos:'Schauer',
+    nevadas:'Schneeschauer', tormenta:'Gewitter' },
+  menu:'Menü', ambientes:'Szenen', ubicacion:'Ort', idioma:'Sprache', creador:'Entwickler',
+  buscarCiudad:'Stadt suchen…', escribeCiudad:'Stadt eingeben', buscando:'Suche läuft…',
+  sinResultados:'Keine Ergebnisse', sinConexion:'Keine Verbindung', brillo:'Helligkeit',
+  pistaMenu:'Mit ▶ das Menü öffnen', escenas:{aurora:'Polarlicht',minimal:'Minimal',fotos:'Fotos'},
+  nombreIdioma:'Deutsch', relojClima:'Uhr und Wetter', tipoReloj:'Uhrstil', fuente:'Schriftart',
+  tamano:'Grösse', mostrarFecha:'Datum', mostrarClima:'Wetter', formatoFecha:'Datumsformat',
+  disenoClima:'Wetteranzeige', si:'Ein', no:'Aus',
+  opciones:{
+    tipo:{digital:'Digital 24 h',digital12:'Digital 12 h',porcelana:'Porzellan',pronostico:'Vorhersage',
+      anillo:'Ring',cronografo:'Chronograph',sector:'Sektor',orbital:'Umlaufbahn',numeros:'Ziffern',
+      contorno:'Kontur',neumorfico:'Sanft hell','neumorfico-oscuro':'Sanft dunkel'},
+    fuente:{sistema:'Samsung',josefin:'Geometrisch',cormorant:'Elegant',playfair:'Klassisch',
+      quicksand:'Rund',bebas:'Schmal',spacemono:'Schreibmaschine'},
+    tamano:{pequeno:'Klein',mediano:'Mittel',grande:'Gross'},
+    posicion:{'abajo-izq':'Unten links','abajo-der':'Unten rechts','arriba-izq':'Oben links','arriba-der':'Oben rechts',centro:'Mitte'},
+    formatoFecha:{larga:'Lang',corta:'Kurz',semana:'Mit Kalenderwoche'},
+    diseno:{linea:'Unter der Uhr',tarjeta:'Karte · 3 Tage',barra:'Leiste · 5 Tage',columna:'Spalte · 5 Tage'}
+  },
+  detalleDiseno:{linea:'Aktuelles Wetter in einer Zeile',tarjeta:'Neben der Uhr',barra:'Oben oder unten gegenüber der Uhr',columna:'Seitlich gegenüber der Uhr'},
+  crearAmbiente:'Szene erstellen', buscandoFotos:'Suche Fotos und Videos…', sinFotos:'Keine Fotos oder Videos gefunden',
+  conectaUsb:'USB-Stick mit Fotos oder Videos anschliessen', soloEnTv:'Nur am TV verfügbar',
+  nFotos:function(n){return n+' Foto'+(n===1?'':'s');}, eliminar:function(n){return '„'+n+'“ löschen';},
+  elegirArchivos:'Inhalte wählen', continuar:'Weiter', nSeleccionados:function(n){return n+' ausgewählt';},
+  nadaElegido:'Mindestens ein Foto oder Video wählen', marcarTodo:'Alle wählen', quitarTodo:'Auswahl aufheben',
+  tipoArchivo:{imagen:'Foto',video:'Video'}, presentacion:'Darstellung',
+  modos:{pantalla:'Vollbild',cuadro:'Rahmen',galeria:'Bilderwand'},
+  modosDetalle:{pantalla:'Fotos und Videos im Vollbild',cuadro:'Ein Bild mit Passepartout',galeria:'Mehrere Bilder an der Wand'},
+  paspartu:'Passepartout',paspartus:{blanco:'Weiss',crema:'Creme',negro:'Schwarz'},
+  misAmbientes:'Meine Szenen',editar:'Bearbeiten',eliminarAmbiente:'Szene löschen',confirmarEliminar:'Zum Löschen erneut OK drücken',
+  creado:function(n){return '„'+n+'“ erstellt';},eliminado:function(n){return '„'+n+'“ gelöscht';},
+  musica:'Musik',musicaApagada:'Aus',sinMusica:'Keine Wiedergabe',pausada:'Pausiert',miMusica:'Meine Musik (USB)',
+  buscandoMusica:'Suche Musik…', noHayMusica:'Keine Musik gefunden',conectaUsbMusica:'USB-Stick mit MP3s anschliessen',
+  buscarRadio:'Radio suchen…',radios:'Radiosender',nCanciones:function(n){return n+' Titel';},
+  errorRadio:function(n){return 'Wiedergabe von „'+n+'“ fehlgeschlagen';},mostrarMusica:'Musik anzeigen',
+  grupos:{paisajes:'Landschaften',animados:'Bewegte Hintergründe',arte:'Kunst',espacio:'Weltall',mios:'Meine Szenen'},
+  seccionAmbiente:'Szene',seccionAjustes:'Einstellungen',enPantalla:'Auf dem Bildschirm',
+  pistaEspacio:'Leerschritt mit _ oder . oder am Ende mit ▶',cargandoGaleria:'Galerie wird geladen…',
+  sinGaleria:'Galerie nicht erreichbar. Neuer Versuch läuft.',sinVideo:'Video nicht gefunden',
+  descargandoVideo:function(p){return 'Download auf den TV · '+p+'%';}, videoEnLinea:'Stream wird auf dem TV gespeichert',
+  atenuacion:'Dimmung',noche:'Nacht',atenuarDeNoche:'Nachts dimmen',desde:'Von',hasta:'Bis',nivel:'Stufe',
+  nivelNoche:'Nachthelligkeit',nivelInactivo:'Ruhehelligkeit',sinUsarMando:'Bei Inaktivität',despuesDe:'Dimmen nach',
+  desactivada:'Aus',pantallaNegra:'Schwarzer Bildschirm'
+});
+window.TEXTOS.de.ma = {
+  hint:'Mit ◀ im Bild ein- oder ausblenden',bar:'Wiedergabeleiste',always:'Dauerhaft',auto:'Automatisch',
+  player:'Player',changes:'Bei Titelwechsel anzeigen',duration:'Anzeigedauer',cover:'Albumcover',
+  progress:'Fortschrittsbalken',transparency:'Transparenz',connected:'Verbunden',playing:'Wiedergabe',unknown:'Unbekannter Titel'
+};
+window.TEXTOS.en.ma = {
+  hint:'Press ◀ while viewing art to toggle',bar:'Playback bar',always:'Always',auto:'Automatic',
+  player:'Player',changes:'Show on track change',duration:'Show for',cover:'Album cover',
+  progress:'Progress bar',transparency:'Transparency',connected:'Connected',playing:'Now playing',unknown:'Unknown track'
+};
+window.TEXTOS.es.ma = {
+  hint:'Pulsa ◀ para mostrar u ocultar',bar:'Barra de reproducción',always:'Siempre',auto:'Automático',
+  player:'Reproductor',changes:'Mostrar al cambiar de pista',duration:'Duración',cover:'Portada',
+  progress:'Barra de progreso',transparency:'Transparencia',connected:'Conectado',playing:'Reproduciendo',unknown:'Pista desconocida'
+};
+window.TEXTOS.de.maServer = 'Server-IP im Heimnetz · 192.168.1.x';
+window.TEXTOS.en.maServer = 'Local server IP · 192.168.1.x';
+window.TEXTOS.es.maServer = 'IP local del servidor · 192.168.1.x';
+Object.keys(window.TEXTOS).forEach(function (lang) { window.TEXTOS[lang].nombreApp = 'DeAmbient Music'; });

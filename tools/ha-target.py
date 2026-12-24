@@ -3,6 +3,7 @@
 import argparse
 import datetime
 import json
+import fcntl
 import os
 from pathlib import Path
 import shutil
@@ -31,8 +32,26 @@ if args.target == 'music':
 new = old.replace(f"DEAMBIENT_ID = '{matches[0]}'",f"DEAMBIENT_ID = '{target}'",1)
 compile(new, str(path), 'exec')
 folder = Path.home()/'.local/share/deambient/ha-backups'
-folder.mkdir(exist_ok=True, mode=0o700)
+folder.mkdir(parents=True, exist_ok=True, mode=0o700)
 shutil.copy2(path,folder/(datetime.datetime.now().strftime('%Y%m%d-%H%M%S-')+path.name))
+# HA's scripts directory may be root-owned with just this helper writable.
+if not os.access(path.parent, os.W_OK):
+    with path.open('r+b') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        if f.read() != old.encode():
+            raise SystemExit('HA-Datei wurde parallel geändert.')
+        try:
+            f.seek(0)
+            f.write(new.encode())
+            f.truncate()
+            f.flush()
+            os.fsync(f.fileno())
+        except OSError:
+            f.seek(0)
+            f.write(old.encode())
+            f.truncate()
+            raise
+    raise SystemExit(0)
 with NamedTemporaryFile(dir=path.parent,mode='w',delete=False) as tmp:
     tmp.write(new)
 shutil.copymode(path,tmp.name)

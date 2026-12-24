@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.9.0';
+  var VERSION = '1.9.1';
   var S = window.AMBIENTE || {};
   var $ = function (id) { return document.getElementById(id); };
 
@@ -568,7 +568,7 @@
       var m = manchas[i];
       var x = W / 2 + Math.sin(t * m.fx + m.px) * W * 0.45;
       var y = H / 2 + Math.cos(t * m.fy + m.py) * H * 0.45;
-      var c = colorActual(m.c, t);
+      var c = SceneColor.rgb(colorActual(m.c, t));
       var g = ctx.createRadialGradient(x, y, 0, x, y, m.r);
       var rgb = Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]);
       g.addColorStop(0, 'rgba(' + rgb + ',0.55)');
@@ -605,7 +605,7 @@
     var c = capa.querySelector('canvas');
     if (!c) return;
     var ctx = c.getContext('2d');
-    var w = img.naturalWidth, h = img.naturalHeight;
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
     var escala = Math.max(c.width / w, c.height / h); // recorte tipo "cover"
     var sw = c.width / escala, sh = c.height / escala;
     try {
@@ -617,10 +617,21 @@
 
   // Cada elemento es una URL (fotos de settings), { src, tipo } (ambientes propios: foto o video)
   // o { src, titulo, autor, fecha, fuente } (galerías). Cada foto dura segFoto; un video, lo que dure.
+  var intervalos = [0, 10, 15, 30, 60, 90, 120, 180, 300, 600, 900, 1800, 3600];
   var segFoto = 60;
+  function aplicarIntervalo(reprogramar) {
+    segFoto = estado.imagen.intervalo;
+    document.documentElement.style.setProperty('--seg-foto', (segFoto || 60) + 's');
+    document.body.classList.toggle('foto-fija', !segFoto);
+    if (!reprogramar) return;
+    if (escenaActiva.tipo === 'cuadros') window.Cuadros.intervalo(segFoto);
+    else if (escenaActiva.tipo === 'fotos' && !videoEnPresentacion && escenaActiva.fotos) {
+      programarSiguiente(segFoto * 1000);
+    }
+  }
   function programarSiguiente(ms) {
     clearTimeout(temporizadorFotos);
-    temporizadorFotos = setTimeout(siguienteFoto, ms);
+    if (ms > 0) temporizadorFotos = setTimeout(siguienteFoto, ms);
   }
 
   function siguienteFoto() {
@@ -630,7 +641,7 @@
     fotoIdx = (fotoIdx + 1) % lista.length;
     var item = lista[fotoIdx];
     var src = typeof item === 'string' ? item : item.src;
-    programarSiguiente(segFoto * 1000); // también avanza si la foto no llega a cargar
+    programarSiguiente(30000); // watchdog while loading, separate from the visible duration
     if (item.tipo === 'video') {
       cargaFoto++; // una foto anterior que aún esté cargando ya no debe tapar el video
       mostrarVideoEnPresentacion(src, escena, lista);
@@ -643,13 +654,14 @@
     img.onload = function () {
       if (n !== cargaFoto || escena !== escenaActiva) return;
       intentosFallidos = 0;
+      programarSiguiente(segFoto * 1000);
       mostrarCredito(item);
       terminarVideoEnPresentacion();
       var anterior = $(capaActiva);
       capaActiva = capaActiva === 'fotoA' ? 'fotoB' : 'fotoA';
       var capa = $(capaActiva);
       capa.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")';
-      if (escena.galeria) dibujarFondoDifuminado(capa, img);
+      SceneColor.attach(capa, img, !!escena.galeria, escena.galeria ? dibujarFondoDifuminado : null);
       // Reinicia el zoom lento para cada foto.
       capa.classList.remove('visible');
       capa.classList.remove('saliendo');
@@ -663,11 +675,12 @@
       // Foto ilegible (o USB retirado): salta a la siguiente sin quedar en bucle infinito.
       if (n === cargaFoto && escena === escenaActiva && ++intentosFallidos < lista.length) siguienteFoto();
     };
-    img.src = src;
+    SceneColor.source(img, src);
   }
 
   // ---------- Videos ----------
   var video = $('video');
+  SceneColor.attach($('video-layer'), video, false);
   function reproducirVideo(src, enBucle) {
     video.classList.remove('listo');
     video.loop = enBucle !== false;
@@ -773,6 +786,8 @@
   function aplicarEscena() {
     escenaActiva = buscarEscena(estado.escena);
     estado.escena = escenaActiva.id;
+    SceneColor.remove($('fotoA'));
+    SceneColor.remove($('fotoB'));
     cargarImagen();
     cambiarClase('tipo-', escenaActiva.tipo);
 
@@ -780,7 +795,7 @@
     clearTimeout(avisoCarga);
     if (videoEnPresentacion) { videoEnPresentacion = false; document.body.classList.remove('presentacion-video'); }
     if (window.Cuadros) {
-      if (escenaActiva.tipo === 'cuadros') window.Cuadros.iniciar(escenaActiva, S.segundosPorFoto || 60);
+      if (escenaActiva.tipo === 'cuadros') window.Cuadros.iniciar(escenaActiva, segFoto);
       else window.Cuadros.detener();
     }
     clearTimeout(reintentoGaleria);
@@ -788,12 +803,9 @@
     mostrarCredito(null);
     document.body.classList.toggle('modo-arte', !!escenaActiva.galeria);
     if (escenaActiva.tipo === 'fotos') {
-      var seg = escenaActiva.galeria ? (S.segundosPorObra || 90) : (S.segundosPorFoto || 60);
       var empezar = function () {
         fotoIdx = -1;
         intentosFallidos = 0;
-        segFoto = seg;
-        document.documentElement.style.setProperty('--seg-foto', seg + 's');
         siguienteFoto();
       };
       if (escenaActiva.galeria) {
@@ -829,7 +841,9 @@
     // Use 1.8.1 preferences as read-only defaults for scenes without their own profile.
     var anterior = leer('brillo', 1);
     var perfil = restablecer ? {} : leer('imagen.' + estado.escena, {}) || {};
-    var inicial = { brillo: 100, tono: 0, saturacion: 100, contraste: 100,
+    var duracion = escenaActiva.galeria ? (S.segundosPorObra || 90) : (S.segundosPorFoto || 60);
+    var inicial = { intervalo: intervalos.indexOf(perfil.intervalo) >= 0 ? perfil.intervalo : duracion,
+      brillo: 100, tono: 0, saturacion: 100, contraste: 100,
       sombra: perfil.sombra === true, intensidad: 55, altura: 60 };
     if (!restablecer && typeof anterior === 'number' && anterior >= .2 && anterior <= 1) {
       inicial.brillo = masCercano(valoresImagen.brillo, anterior * 100);
@@ -838,6 +852,7 @@
       if (valoresImagen[clave].indexOf(perfil[clave]) >= 0) inicial[clave] = perfil[clave];
     });
     estado.imagen = inicial;
+    aplicarIntervalo(restablecer);
     estado.atenuacion = leerAtenuacion(perfil.atenuacion || (!restablecer && leer('atenuacion', {})) || {});
     previaBrillo = null;
     inactivo = false;
@@ -852,10 +867,13 @@
   }
 
   function ajustarImagen(clave, valor) {
-    if (clave === 'sombra') {
+    if (clave === 'intervalo') {
+      if (intervalos.indexOf(valor) < 0) return;
+    } else if (clave === 'sombra') {
       if (typeof valor !== 'boolean') return;
     } else if (!valoresImagen[clave] || valoresImagen[clave].indexOf(valor) < 0) return;
     estado.imagen[clave] = valor;
+    if (clave === 'intervalo') aplicarIntervalo(true);
     guardarImagen();
   }
 
@@ -888,12 +906,7 @@
     var imagen = estado.imagen;
     function valor(k) { return p[k] === undefined ? imagen[k] : p[k]; }
     var b = valor('brillo') / 100;
-    // Neutral settings avoid an extra compositing layer. Only the scene is colour corrected.
-    var filtros = [];
-    if (valor('tono')) filtros.push('hue-rotate(' + valor('tono') + 'deg)');
-    if (valor('saturacion') !== 100) filtros.push('saturate(' + valor('saturacion') + '%)');
-    if (valor('contraste') !== 100) filtros.push('contrast(' + valor('contraste') + '%)');
-    $('scene-picture').style.filter = filtros.join(' ') || 'none';
+    SceneColor.set(valor('tono'), valor('saturacion'), valor('contraste'));
     var sombra = $('sombra');
     sombra.hidden = !imagen.sombra;
     sombra.style.height = valor('altura') + '%';
@@ -963,6 +976,7 @@
     restaurarReloj: function () {
       if (relojVisible !== estado.reloj) aplicarReloj();
     },
+    INTERVALOS: intervalos,
     OPCIONES_IMAGEN: valoresImagen,
     imagen: function (clave) { return estado.imagen[clave]; },
     setImagen: ajustarImagen,

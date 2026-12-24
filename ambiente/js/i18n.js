@@ -351,3 +351,7 @@ Object.assign(window.TEXTOS.es, {
   sombra: 'Degradado inferior', intensidad: 'Intensidad', altura: 'Altura',
   resetPicture: 'Restablecer imagen', keepPicture: 'Conservar ajustes'
 });
+
+Object.assign(window.TEXTOS.de, { intervalo: 'Bildwechsel', fija: 'Aus · Bild behalten' });
+Object.assign(window.TEXTOS.en, { intervalo: 'Change picture', fija: 'Off · Keep picture' });
+Object.assign(window.TEXTOS.es, { intervalo: 'Cambio de imagen', fija: 'No cambiar' });

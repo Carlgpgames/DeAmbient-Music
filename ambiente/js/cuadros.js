@@ -20,6 +20,7 @@
 
   // ---------- Carga de una obra (foto o video) ----------
   function soltar(m) {
+    if (m && m.parentNode) SceneColor.remove(m.parentNode);
     if (!m || m.tagName !== 'VIDEO') return;
     m.pause();
     m.removeAttribute('src');
@@ -56,7 +57,7 @@
     var img = new Image();
     img.onload = function () { listo(img, img.naturalWidth, img.naturalHeight); };
     img.onerror = function () { listo(null); };
-    img.src = p.uri;
+    SceneColor.source(img, p.uri);
   }
 
   // ---------- Dónde caben los cuadros ----------
@@ -143,6 +144,7 @@
     nodo.appendChild(obra);
     ubicar(nodo, medio, encajeDe(i, w, h));
     cont.appendChild(nodo);
+    SceneColor.attach(obra, medio, true);
     void nodo.offsetWidth;
 
     var viejo = slots[i];
@@ -219,13 +221,13 @@
 
   function siguienteCuadro() {
     clearTimeout(temporizador);
-    temporizador = setTimeout(siguienteCuadro, seg * 1000);
+    if (seg) temporizador = setTimeout(siguienteCuadro, seg * 1000);
     llenar(0);
   }
 
   function rotarGaleria() {
     clearTimeout(temporizador);
-    temporizador = setTimeout(rotarGaleria, seg * 1000);
+    if (seg) temporizador = setTimeout(rotarGaleria, seg * 1000);
     llenar(proximo);
     proximo = (proximo + 1) % cajas.length;
   }
@@ -245,7 +247,7 @@
     detener();
     escena = e;
     piezas = e.piezas || [];
-    seg = segundos || 60;
+    seg = segundos === 0 ? 0 : segundos || 60;
     idx = -1;
     fallos = 0;
     proximo = 0;
@@ -257,7 +259,7 @@
       // Los cuadros aparecen uno tras otro.
       cajas.forEach(function (c, i) { setTimeout(function () { if (g === gen) llenar(i); }, i * 700); });
       // Si hay más obras que huecos, cada cierto tiempo cambia una (de a una, por turnos).
-      if (piezas.length > cajas.length) temporizador = setTimeout(rotarGaleria, seg * 1000);
+      if (seg && piezas.length > cajas.length) temporizador = setTimeout(rotarGaleria, seg * 1000);
     } else {
       siguienteCuadro();
       if (piezas.length === 1) clearTimeout(temporizador); // una sola obra: queda fija
@@ -275,5 +277,16 @@
     slots.forEach(function (s, i) { if (s && s.nodo) ubicar(s.nodo, s.medio, encajeDe(i, s.w, s.h)); });
   }
 
-  window.Cuadros = { iniciar: iniciar, detener: detener, reubicar: reubicar };
+  function intervalo(segundos) {
+    seg = segundos;
+    if (!escena) return;
+    if (escena.modo !== 'galeria' && slots[0] && slots[0].medio && slots[0].medio.tagName === 'VIDEO') return;
+    clearTimeout(temporizador);
+    if (!seg) return;
+    if (escena.modo === 'galeria') {
+      if (piezas.length > cajas.length) temporizador = setTimeout(rotarGaleria, seg * 1000);
+    } else if (piezas.length > 1) temporizador = setTimeout(siguienteCuadro, seg * 1000);
+  }
+
+  window.Cuadros = { intervalo: intervalo, iniciar: iniciar, detener: detener, reubicar: reubicar };
 })();

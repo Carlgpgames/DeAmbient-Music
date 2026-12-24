@@ -1,9 +1,9 @@
-// DeAmbient Music: twilight landscape and beamed notes, rendered at 2x for clean edges.
+// DeAmbient Music: twilight landscape and beamed notes, rendered at 4x for clean edges.
 const fs = require('fs');
 const zlib = require('zlib');
 const path = require('path');
 
-const S = 512;
+const S = 117;
 const raw = Buffer.alloc((S * 4 + 1) * S);
 function pixel(x, y) {
   // Off-white notes above overlapping mountain ridges.
@@ -23,8 +23,11 @@ function pixel(x, y) {
 for (let y = 0; y < S; y++) {
   for (let x = 0; x < S; x++) {
     const o = y * (S * 4 + 1) + 1 + x * 4;
-    const samples = [pixel(x, y), pixel(x + .5, y), pixel(x, y + .5), pixel(x + .5, y + .5)];
-    for (let c = 0; c < 3; c++) raw[o + c] = Math.round(samples.reduce((sum, p) => sum + p[c], 0) / 4);
+    const samples = [];
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+      samples.push(pixel((x + (i + .5) / 4) * 512 / S, (y + (j + .5) / 4) * 512 / S));
+    }
+    for (let c = 0; c < 3; c++) raw[o + c] = Math.round(samples.reduce((sum, p) => sum + p[c], 0) / samples.length);
     raw[o + 3] = 255;
   }
 }
@@ -47,6 +50,8 @@ const png = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
   chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))
 ]);
-const out = path.join(__dirname, '..', 'ambiente', 'icon.png');
+const out = path.join(__dirname, '..', 'ambiente', 'music-191.png');
 fs.writeFileSync(out, png);
+// Some sideloaders look up icon.png independently of the widget manifest.
+fs.writeFileSync(path.join(path.dirname(out), 'icon.png'), png);
 console.log('icon:', out);

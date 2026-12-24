@@ -419,7 +419,7 @@ body.reloj-analogico.con-digital #fecha { margin-top: calc(12px * var(--escala))
   margin-right: 22px;
   border-radius: 16px;
   color: #fff;
-  background: url("../icon.png") center / cover;
+  background: url("../music-191.png") center / cover;
 }
 #menu-version { margin-left: auto; color: #aae3d3; font-size: 24px; }
 #menu-app { font-size: 32px; font-weight: 500; letter-spacing: .5px; white-space: nowrap; }
@@ -660,3 +660,20 @@ body.reloj-analogico.con-digital #fecha { margin-top: calc(12px * var(--escala))
   transition: opacity .6s ease;
   z-index: 1; /* oscurece fondo y reloj, no el menú ni los avisos */
 }
+
+body.foto-fija .foto.visible { animation: none; }
+
+/* Corrected pixels stay inside the same fade and framing as the original. */
+.color-output, #video-layer {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+body.modo-arte .foto .color-output { object-fit: contain; }
+body.modo-arte .foto.color-rendered::after { display: none; }
+.cuadro .obra { position: relative; }
+#video-layer > .color-output { opacity: 0; transition: opacity 1.2s ease; }
+body.tipo-video #video.listo + .color-output,
+body.presentacion-video #video.listo + .color-output { opacity: 1; }

@@ -7,14 +7,28 @@ aus. Bei Bedarf unter Ort die Stadt einstellen und Wetter einschalten.
 Bilder behalten das Seitenverhältnis. Die Galerie nutzt die volle Bildfläche
 mit weichen Rändern, wenn das Format vom TV abweicht.
 
-## Version 1.9.0
+## Version 1.9.1
 
-Mit Apps2Samsung die Datei `DeAmbient-Music-1.9.0.wgt` als Update installieren.
+Mit Apps2Samsung die Datei `DeAmbient-Music-1.9.1.wgt` als Update installieren.
 Bei einer erneuten Signierung durch Apps2Samsung dasselbe Profil wie bei 1.8.1
 verwenden. Die bestehende Installation für das Update beibehalten. Version
 und Basisversion stehen im Menü. Das Symbol mit der Note und der Sonne ist
 auch im Menü sichtbar.
 
+* **Einstellungen → Bild je Szene → Bildwechsel** ist bei Galerien und
+  Fotoszenen sichtbar. Hoch und runter wählen, OK speichert. Zur Wahl stehen
+  10, 15, 30, 60 und 90 Sekunden, 2, 3, 5, 10, 15, 30 und 60 Minuten sowie
+  Aus. Die Zeit beginnt nach dem Laden. Aus hält das Bild bis zum Verlassen
+  der Szene fest. Videos behalten ihre eigene Laufzeit. Bei mehreren Rahmen
+  wechselt jeweils ein Bild, wenn weitere Bilder vorhanden sind.
+* Der Farbtest mit **Sättigung 0 %** sollte ein farbiges Bild schwarzweiss
+  zeigen. Zum Testen des Farbtons die Sättigung wieder auf 100 % stellen
+  und beispielsweise +120° wählen. Neutral sind 0° und 100 %.
+  Die App zeichnet die Farben in die Bildfläche. Für Fotos gibt es eine
+  alternative Pixelberechnung. Ohne Canvas-Filter bei Videos oder bei
+  geschützten Bilddaten bleibt die direkte Filterung des Elements.
+* Das Symbol ist als PNG in 117 × 117 Pixeln mit neuem Namen im Manifest
+  hinterlegt. Das bisherige 1.9.0-Paket liegt im Build-Archiv.
 * **Interne Musik** schaltet Radio und USB am TV separat frei. Nach dem Update
   bleibt diese Funktion auch bei einem zuvor gespeicherten Sender zunächst aus.
   Die Music-Assistant-Anzeige arbeitet unabhängig davon.
@@ -62,7 +76,8 @@ Im Verzeichnis `~/DeAmbient-Mode` auf `feature/music-assistant` ausführen.
 ```bash
 tools/build-music.sh
 ~/.local/share/deambient/venv/bin/python tests/picture.py
-~/.local/share/deambient/venv/bin/python tests/check.py
+~/.local/share/deambient/venv/bin/python tests/colors.py
+~/.local/share/deambient/venv/bin/python tests/check.py --isolated
 install -m 600 build/DeAmbient-Music.wgt ~/Downloads/DeAmbient-Music.wgt
 tools/update-music.sh
 ```

@@ -17,7 +17,12 @@ expected = subprocess.check_output(['openssl','x509','-outform','der'],input=aut
 with zipfile.ZipFile(sys.argv[1]) as z:
     files = {n for n in z.namelist() if not n.endswith('/')}
     assert not z.testzip() and len(z.namelist()) == len(set(z.namelist()))
-    app = ET.fromstring(z.read('config.xml')).find('{*}application')
+    config = ET.fromstring(z.read('config.xml'))
+    app = config.find('{*}application')
+    icon = z.read(config.find('{*}icon').get('src'))
+    if config.get('version') == '1.9.1':
+        assert icon[16:26] == (117).to_bytes(4,'big') * 2 + bytes([8,6])
+    assert ("var VERSION = '" + config.get('version') + "';").encode() in z.read('js/main.js')
     assert app.get('id') == 'AmbMusic01.DeAmbientMusic' and app.get('package') == 'AmbMusic01'
     assert (data/'ma.token').read_bytes().strip() not in b''.join(z.read(f) for f in files)
     payload = files - {'author-signature.xml','signature1.xml'}

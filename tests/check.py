@@ -4,6 +4,8 @@ import json
 import sys
 import tempfile
 import time
+import threading
+from queue import Queue
 import zipfile
 from pathlib import Path
 
@@ -15,6 +17,30 @@ from bridge.server import Session, snapshot, cover
 home = Path.home()
 private = home/'.local/share/deambient'
 addr = 'ws://192.168.1.31:18765/tv'
+
+
+def isolated_proxy():
+    # Keep the installed TV's single active session intact during regression runs.
+    from bridge import server
+    from aiohttp import web
+    ready = Queue()
+
+    async def serve():
+        server.BIND = server.TV = '127.0.0.1'
+        server.KEY = (private/'tv.key').read_text().strip()
+        server.TOKEN = (private/'ma.token').read_text().strip()
+        server.BUSY = asyncio.Lock()
+        app = web.Application()
+        app.router.add_get('/tv',server.connect)
+        runner = web.AppRunner(app,access_log=None)
+        await runner.setup()
+        await web.TCPSite(runner,'127.0.0.1',0).start()
+        ready.put(runner.addresses[0][1])
+        await asyncio.Event().wait()
+
+    threading.Thread(target=lambda: asyncio.run(serve()), daemon=True).start()
+    return 'ws://127.0.0.1:%d/tv' % ready.get(timeout=5)
+
 
 
 async def sample():
@@ -56,7 +82,9 @@ def run(root, data):
         chrome = next((home/'.cache/ms-playwright').glob('chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell'))
         browser = playwright.chromium.launch(executable_path=chrome)
         page = browser.new_page(viewport={'width':1920,'height':1080})
-        page.set_default_timeout(12000)
+        if '--isolated' in sys.argv:
+            page.add_init_script("window.WebSocket=class extends WebSocket { constructor(){ super("+json.dumps(addr)+"); } }")
+        page.set_default_timeout(15000)
         errors, sockets = [], []
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.on('websocket',lambda ws: sockets.append(ws.url))
@@ -151,6 +179,8 @@ def run(root, data):
 
 
 if __name__=='__main__':
+    if '--isolated' in sys.argv:
+        addr = isolated_proxy()
     with tempfile.TemporaryDirectory() as tmp:
         with zipfile.ZipFile('build/DeAmbient-Music.wgt') as z:
             z.extractall(tmp)

@@ -61,9 +61,9 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     keys(OK,UP,OK)
     assert value('brillo')==85
     keys(DOWN,OK,DOWN)
-    assert value('tono')==0 and js("document.querySelector('#scene-picture').style.filter")=='hue-rotate(5deg)'
+    assert value('tono')==0 and js('SceneColor.rgb([220,60,30])[1]')!=60
     keys(BACK)
-    assert js("document.querySelector('#scene-picture').style.filter")=='none'
+    assert js('SceneColor.rgb([220,60,30])')==[220,60,30]
     keys(OK,DOWN,DOWN,OK,DOWN,OK,UP,OK,DOWN,OK,DOWN,OK)
     assert [value(k) for k in ['tono','saturacion','contraste']]==[10,95,105]
     assert js("getComputedStyle(document.querySelector('#np')).filter")=='none'
@@ -83,7 +83,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     keys(DOWN)
     js("App.setImagen('saturacion',0);App.setAtenuacion('minutos',0)")
     page.reload()
-    assert not js('starts') and value('brillo')==70 and value('saturacion')==0
+    assert not js('starts') and value('brillo')==70 and value('saturacion')==0, (js('starts'),js('App.escena()'),value('brillo'),value('saturacion'),errors)
     js("App.setEscena('aurora')")
     assert [value(k) for k in ['brillo','tono','saturacion','contraste','sombra','intensidad','altura']]==[85,10,95,105,True,50,65]
     assert js('App.atenuacion().minutos')==30 and js('App.atenuacion().nivelNoche')==40

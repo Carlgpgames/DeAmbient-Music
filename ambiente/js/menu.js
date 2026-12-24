@@ -409,6 +409,10 @@
 
     imagen: function (t) {
       items.push({ seccion: nombreEscenaActual() });
+      var actual = escenaActual();
+      if (actual && (actual.tipo === 'fotos' || actual.tipo === 'cuadros')) {
+        items.push({ texto: t.intervalo, valor: duracionFoto(t, App.imagen('intervalo')), sub: 'intervalo' });
+      }
       function opcion(k) {
         items.push({ texto: t[k], valor: valorImagen(k, App.imagen(k)), sub: 'imagen:' + k });
       }
@@ -419,6 +423,13 @@
       if (App.imagen('sombra')) ['intensidad', 'altura'].forEach(opcion);
       items.push({ texto: t.resetPicture, sub: 'imagen:reset' });
       return t.picture;
+    },
+    intervalo: function (t) {
+      App.INTERVALOS.forEach(function (v) {
+        items.push({ texto: duracionFoto(t, v), marcado: v === App.imagen('intervalo'),
+          accion: function () { App.setImagen('intervalo', v); atras(); } });
+      });
+      return t.intervalo;
     },
     'imagen:reset': function (t) {
       items.push({ texto: nombreEscenaActual(), info: true });
@@ -509,6 +520,10 @@
       return t.idioma;
     }
   };
+  function duracionFoto(t, segundos) {
+    if (!segundos) return t.fija;
+    return segundos % 60 ? segundos + ' s' : t.minutos(segundos / 60);
+  }
   function valorImagen(k, v) {
     return k === 'tono' ? (v > 0 ? '+' : '') + v + '°' : v + '%';
   }

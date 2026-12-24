@@ -152,10 +152,17 @@ class Session:
                 data['cover'] = await cover(self.http, key)
                 self.image = key if data['cover'] else ''
             await self.ws.send_json(data)
+            if not getattr(self, 'sent', False):
+                self.sent = True
+                print('Delivered initial player state', flush=True)
 
 
 async def connect(request):
-    if request.remote not in (TV, BIND) or request.headers.get('Origin', 'null') not in ('null', 'file://'):
+    if request.remote not in (TV, BIND):
+        raise web.HTTPForbidden()
+    origin = request.headers.get('Origin', 'null')
+    if origin not in ('null', 'file://'):
+        print('Rejected origin type:', origin.split(':')[0] if origin.startswith(('file:', 'http:', 'https:', 'widget:')) else 'other', flush=True)
         raise web.HTTPForbidden()
     ws = web.WebSocketResponse(heartbeat=20, max_msg_size=1024)
     await ws.prepare(request)
@@ -163,6 +170,7 @@ async def connect(request):
     try:
         hello = await ws.receive_json(timeout=4)
         if not hmac.compare_digest(hello.get('key', ''), KEY) or BUSY.locked():
+            print('Session busy' if BUSY.locked() else 'Key rejected', flush=True)
             await ws.close(code=1008)
             return ws
         async with BUSY, aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=6)) as http:
@@ -171,7 +179,10 @@ async def connect(request):
             session.want_cover = hello.get('cover') is True
             tasks = [asyncio.create_task(f()) for f in (session.events, session.updates, ws.receive)]
             try:
-                await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                finished, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                for task in finished:
+                    if not task.cancelled():
+                        print('Session ended:', task.get_coro().__name__, type(task.exception()).__name__, flush=True)
             finally:
                 for task in tasks:
                     task.cancel()

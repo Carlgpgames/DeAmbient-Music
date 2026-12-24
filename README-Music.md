@@ -82,10 +82,10 @@ Externe HEOS-Quellen hängen von den an MA gemeldeten Metadaten ab.
 Der Dienst hat keine Funktionen für Wiedergabe, Lautstärke oder Quellenwahl.
 
 Docker Compose liegt unter `bridge/`. Der Container lauscht ausschliesslich
-auf 192.168.1.31:18765. UFW lässt auf ens2f1np1 dafür den TV 192.168.1.141
-zu. Zusätzlich prüft der Dienst Quell-IP, Origin und Leseschlüssel. Lokale
+auf 192.168.1.31:18765. UFW (ens2f1np1) und firewalld (Zone public)
+lassen dafür TCP vom TV 192.168.1.141 zu. Beide Regeln sind dauerhaft. Zusätzlich prüft der Dienst Quell-IP, Origin und Leseschlüssel. Lokale
 Selbsttests vom Server sind zugelassen. WS ist im LAN unverschlüsselt.
-Keine Weiterleitung ins Internet einrichten. Bei IP-Wechsel Compose und UFW
+Keine Weiterleitung ins Internet einrichten. Bei IP-Wechsel Compose, UFW und firewalld
 anpassen, die Server-IP ist am TV im selben Subnetz editierbar.
 
 Unter `~/.local/share/deambient/` liegen geschützt `music.p12`, `author.pass`,

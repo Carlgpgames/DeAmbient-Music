@@ -7,12 +7,12 @@ aus. Bei Bedarf unter Ort die Stadt einstellen und Wetter einschalten.
 Bilder behalten das Seitenverhältnis. Die Galerie nutzt die volle Bildfläche
 mit weichen Rändern, wenn das Format vom TV abweicht.
 
-## Version 1.10.1
+## Version 1.10.2
 
-Mit Apps2Samsung die Datei `DeAmbient-Music-1.10.1.wgt` als Update installieren.
-Falls Apps2Samsung selbst signiert, dasselbe Profil wie bei 1.10.0 verwenden.
+Mit Apps2Samsung die Datei `DeAmbient-Music-1.10.2.wgt` als Update installieren.
+Falls Apps2Samsung selbst signiert, dasselbe Profil wie bei 1.10.1 verwenden.
 Die bisherige Installation beibehalten, damit der lokale Speicher erhalten bleibt.
-Die vorige Version liegt unter `build/archive/DeAmbient-Music-1.10.0.wgt`.
+Die vorige Version liegt unter `build/archive/DeAmbient-Music-1.10.1.wgt`.
 
 ### Einstellungen je Szene
 
@@ -26,34 +26,18 @@ Galerie teilen sich die Einstellungen.
   `ambiente.nowPlaying.<Szenen-ID>`. Ohne eigenen Eintrag gelten die bisherigen
   Werte aus `ambiente.nowPlaying`. Auf neuen Installationen ist die Anzeige aus.
   Ein Szenenwechsel sendet keine Wiedergabebefehle.
-* Die Bildwerte einschliesslich Lichtsensor stehen in `ambiente.imagen.<Szenen-ID>`.
+* Die Bildwerte stehen in `ambiente.imagen.<Szenen-ID>`.
   Bildwerte zurücksetzen berührt Music Assistant nicht. Das Löschen einer eigenen
   Szene entfernt beide Einträge. Uhr, Wetter, Ort, Sprache und interne Musik
   gelten weiterhin für die ganze App.
 
-### Lichtsensor am TV prüfen
+### Helligkeit nach dem Update
 
-1. **Bild je Szene → Lichtsensor → Sensordetails** öffnen. Die Messung
-   beginnt auch bei ausgeschalteter Automatik. Die App prüft Tizen LIGHT,
-   AmbientLightSensor und devicelight gleichzeitig. Seit 1.10.1 bleiben
-   die Listener nach der ersten Wartezeit aktiv, solange das Sensormenü offen
-   oder die Automatik aktiv und die App im Vordergrund ist.
-2. Die Raumbeleuchtung deutlich verändern und etwa 20 Sekunden beobachten.
-   Die Angabe zum Photometer ist eine Geräteinformation. Entscheidend ist ein
-   Lux-Wert, der auf Lichtänderungen reagiert. „Nicht gemeldet“ bedeutet,
-   dass die Schnittstelle für die App nicht erkennbar ist. „Wartet auf Wert“
-   bedeutet, dass noch kein Messwert vorliegt. Bei ausbleibenden Messwerten
-   bleibt die manuelle Helligkeit aktiv. Keine externe Lichtquelle wird abgefragt.
-3. Bei funktionierender Messung **Automatische Helligkeit** für die Szene
-   einschalten. Die Voreinstellung reicht von 15 % bei 0 lx bis 100 % bei
-   500 lx. Mit OK lassen sich Minimum, Maximum und die Lux-Schwelle anpassen.
-   Hoch und runter im Bild korrigieren bei aktiver Messung den Zielwert um
-   zehn Prozentpunkte pro Schritt, bis maximal ±30 innerhalb der Grenzen.
-   Bei manueller Steuerung verändern sie die gespeicherte Helligkeit.
-4. Sensoränderungen wirken über eine zehnsekündige Überblendung in der App.
-   Nacht- und Ruhedimmung gelten anschliessend. Die TV-Hintergrundbeleuchtung
-   und die Einstellungen des Receivers bleiben unberührt. Die App überträgt
-   keine Messwerte. Es ist keine Aussenhelligkeit als Ersatz hinterlegt.
+Version 1.10.2 verwendet die gespeicherte Helligkeit der aktiven Szene.
+Die App ignoriert alte Werte der Raumlichtautomatik und lässt sie beim
+nächsten Speichern der Bildwerte weg. Die Tasten Hoch und Runter ändern die
+Helligkeit um zehn Prozentpunkte. Unter **Bild je Szene → Dimmung** bleiben
+die Nachtzeiten und die Dimmung bei Inaktivität einstellbar.
 
 ### Weitere Bildfunktionen
 
@@ -186,7 +170,7 @@ echte Galerie und die lesende Verbindung. Für Wiedergabewechsel verwendet
 er nur eine Kopie des letzten MA-Titels mit Cover. Der Test erwartet daher
 einen vorhandenen Titel in der Denon-Warteschlange und Internet für die Galerie.
 
-Am TV bleiben der echte Sensorzugriff, die Installation, Bild, Tasten, Lesbarkeit, erneuter Start,
+Am TV bleiben Installation, Bild, Tasten, Lesbarkeit, erneuter Start,
 Titel- und Pausenwechsel aus der HA-Medienbibliothek sowie längerer Betrieb zu prüfen.
 Bei leerer Anzeige die feste TV-IP, den Player und den Verbindungsstatus im
 Menü prüfen. Der Test in Chromium ersetzt keinen Test auf Tizen 6.5.

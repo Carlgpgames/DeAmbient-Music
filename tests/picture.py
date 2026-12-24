@@ -87,7 +87,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     js("App.setEscena('aurora')")
     assert [value(k) for k in ['brillo','tono','saturacion','contraste','sombra','intensidad','altura']]==[85,10,95,105,True,50,65]
     assert js('App.atenuacion().minutos')==30 and js('App.atenuacion().nivelNoche')==40
-    keys(RIGHT,*([DOWN]*4),OK,*([DOWN]*9),OK,DOWN,OK)
+    keys(RIGHT,*([DOWN]*4),OK,*([DOWN]*8),OK,DOWN,OK)
     assert value('brillo')==100 and not value('sombra') and value('saturacion')==100
     js("App.setEscena('minimal')")
     assert value('brillo')==70 and js('App.atenuacion().minutos')==0

@@ -1,6 +1,6 @@
 # DeAmbient Music
 
-**Kunst und Musik auf dem Samsung-TV** · [Version 1.10.1](ambiente/config.xml) · [MIT-Lizenz](LICENSE)
+**Kunst und Musik auf dem Samsung-TV** · [Version 1.10.2](ambiente/config.xml) · [MIT-Lizenz](LICENSE)
 
 DeAmbient Music zeigt Kunstwerke, eigene Fotos oder Videos bildschirmfüllend an. Wenn du in der Medienbibliothek von Home Assistant Musik startest, kann die App am unteren Bildrand den aktuellen Titel aus Music Assistant einblenden. Die Wiedergabe läuft auf dem gewählten Player weiter.
 
@@ -14,7 +14,7 @@ Diese eigenständige Weiterentwicklung basiert auf **[DeAmbient Mode](https://gi
 
 Für die Wiedergabeleiste muss die [lokale Bridge](README-Music.md#lokale-schnittstelle) laufen. Auf gserver ist sie bereits eingerichtet. Das WGT liegt dort im Ordner `~/Downloads/`.
 
-1. **Installieren.** Das signierte Paket `DeAmbient-Music-1.10.1.wgt` mit [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) installieren. Die eigene App-ID `AmbMusic01.DeAmbientMusic` ermöglicht den Parallelbetrieb mit dem Original. Bei Updates dasselbe Signaturprofil verwenden und die bestehende App installiert lassen.
+1. **Installieren.** Das signierte Paket `DeAmbient-Music-1.10.2.wgt` mit [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) installieren. Die eigene App-ID `AmbMusic01.DeAmbientMusic` ermöglicht den Parallelbetrieb mit dem Original. Bei Updates dasselbe Signaturprofil verwenden und die bestehende App installiert lassen.
 2. **Szene wählen.** Auf der Fernbedienung **Rechts** drücken und **Szenen** öffnen. Zur Auswahl stehen unter anderem Kunstgalerien, Weltraumbilder, animierte Hintergründe und eigene USB-Medien.
 3. **Anzeige einschalten.** Unter **Nur für diese Szene → Music Assistant** die Anzeige aktivieren und den Player wählen. Die automatische Auswahl bevorzugt im eingerichteten Wohnzimmer den Denon AVR-X2800H.
 4. **Musik wie gewohnt starten.** Die Leiste zeigt Titel, Interpret, Album, Cover und Fortschritt, soweit der Player diese Daten liefert. Mit **Links** lässt sie sich im Bild ein- und ausblenden.
@@ -28,15 +28,15 @@ Der Szenenname bleibt im Menü sichtbar. So kannst du zum Beispiel bei einer Gal
 | Menü | Gespeicherte Einstellungen |
 | --- | --- |
 | **Music Assistant** | Aktivierung, Player, Serveradresse, Aus / Dauerhaft / Automatisch, Einblenden bei Titelwechsel, Anzeigedauer (5, 10, 15 oder 30 Sekunden), Cover, Fortschritt, Transparenz und Grösse |
-| **Bild je Szene** | Bildwechsel, Helligkeit, Farbton, Sättigung, Kontrast, Nacht- und Ruhedimmung, Verlauf am unteren Bildrand und Lichtsensor |
+| **Bild je Szene** | Bildwechsel, Helligkeit, Farbton, Sättigung, Kontrast, Nacht- und Ruhedimmung sowie Verlauf am unteren Bildrand |
 
 Bei Fotos und Galerien lässt sich unter **Bild je Szene → Bildwechsel** ein Intervall von 10 Sekunden bis 60 Minuten wählen. **Aus** hält das aktuelle Bild fest. Videos laufen bis zum Ende. Uhr, Wetter, Ort, Sprache und interne Musik gelten für die gesamte App.
 
-### Lichtsensor am Samsung QN800B
+### Helligkeit und Dimmung
 
-Auf dem getesteten **QE65QN800BTXXH (2022)** meldet die TV-App unter **Bild je Szene → Lichtsensor → Sensordetails** beim Photometer „Nein“. Tizen LIGHT, AmbientLightSensor und devicelight liefern keinen Lux-Wert. Die automatische Anpassung an das Raumlicht ist damit auf diesem Gerät derzeit nicht verfügbar.
+Mit **Hoch** und **Runter** passt du die Helligkeit der aktiven Szene an. Unter **Bild je Szene → Dimmung** wählst du die Nachtzeiten, die Nachthelligkeit und die Dimmung bei Inaktivität. Die Bildeinstellungen des TVs bleiben dabei unverändert.
 
-Die manuelle Helligkeit und die zeitgesteuerte Dimmung funktionieren unabhängig davon. Die App dimmt die Darstellung innerhalb der Szene und lässt die Bildeinstellungen des Fernsehers unverändert.
+Version 1.10.2 entfernt die automatische Raumlichtmessung. Der getestete Samsung QE65QN800BTXXH liefert der App keine Lux-Werte. Das Update übernimmt die gespeicherte manuelle Helligkeit jeder Szene.
 
 ## Fernbedienung
 
@@ -60,7 +60,7 @@ Das Repository enthält den Quellcode. Das signierte WGT wird lokal gebaut und e
 
 ## Ursprung und Lizenzen
 
-Die Grundlage ist [DeAmbient Mode 1.8.1 von ECEDO](https://github.com/dropdream/DeAmbient-Mode/tree/b1750d390dd19dce7d3665532b92b3c185afeddf). Aus dem Original stammen unter anderem die Galerien, USB-Szenen, Uhren, Wetteransichten und die Bedienung per Fernbedienung. DeAmbient Music ergänzt die Music-Assistant-Anzeige, getrennte Szenenprofile, weitere Bildregler, die deutsche Oberfläche und die Sensordiagnose.
+Die Grundlage ist [DeAmbient Mode 1.8.1 von ECEDO](https://github.com/dropdream/DeAmbient-Mode/tree/b1750d390dd19dce7d3665532b92b3c185afeddf). Aus dem Original stammen unter anderem die Galerien, USB-Szenen, Uhren, Wetteransichten und die Bedienung per Fernbedienung. DeAmbient Music ergänzt die Music-Assistant-Anzeige, getrennte Szenenprofile, weitere Bildregler und die deutsche Oberfläche.
 
 Der Code steht unter der [MIT-Lizenz](LICENSE). Copyright © 2026 ECEDO and DeAmbient Mode contributors. Für eingebundene Inhalte gelten die jeweiligen Nutzungsbedingungen.
 

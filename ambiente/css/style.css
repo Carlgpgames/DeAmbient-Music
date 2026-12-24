@@ -692,8 +692,6 @@ body.presentacion-video #video.listo + .color-output { opacity: 1; }
 }
 #menu-scene strong { font-weight: 500; color: #fff; }
 #menu-lista li.scope { color: #aae3d3; text-transform: none; letter-spacing: 0; display: block; overflow-wrap: break-word; }
-#menu-lista li.sensor .texto { white-space: normal; }
-#menu-lista li.sensor .valor { max-width: 310px; color: #aae3d3; }
 #menu.en-raiz #menu-lista li:not(.seccion) { min-height: 74px; margin-bottom: 2px; }
 #menu.en-raiz #menu-lista li.seccion { padding-bottom: 7px; }
 #menu.en-raiz #menu-lista li.seccion:not(:first-child) { padding-top: 14px; }
@@ -702,4 +700,3 @@ body.presentacion-video #video.listo + .color-output { opacity: 1; }
 #menu.en-raiz #menu-cabecera { padding-bottom: 16px; margin-bottom: 15px; }
 #menu.en-raiz #menu-pie { margin-top: 8px; padding: 12px 24px; }
 #menu.en-raiz #menu-pie .pie-datos { flex: 1; }
-#menu-lista li.sensor { min-height: 55px; margin-bottom: 2px; }

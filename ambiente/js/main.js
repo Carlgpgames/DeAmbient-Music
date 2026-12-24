@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.10.1';
+  var VERSION = '1.10.2';
   var S = window.AMBIENTE || {};
   var $ = function (id) { return document.getElementById(id); };
 
@@ -853,14 +853,12 @@
     Object.keys(valoresImagen).forEach(function (clave) {
       if (valoresImagen[clave].indexOf(perfil[clave]) >= 0) inicial[clave] = perfil[clave];
     });
-    inicial.light = RoomLight.profile(perfil.light);
     estado.imagen = inicial;
     aplicarIntervalo(restablecer);
     estado.atenuacion = leerAtenuacion(perfil.atenuacion || (!restablecer && leer('atenuacion', {})) || {});
     previaBrillo = null;
     inactivo = false;
     reiniciarInactividad();
-    RoomLight.configure(inicial.light, aplicarBrillo);
     aplicarBrillo();
   }
 
@@ -905,13 +903,11 @@
   // mientras se recorren las opciones del menú.
   // Also used for picture controls. Back discards the preview without writing the scene profile.
   var previaBrillo = null;
-  function aplicarBrillo(fromSensor) {
+  function aplicarBrillo() {
     var a = estado.atenuacion, p = previaBrillo || {};
     var imagen = estado.imagen;
     function valor(k) { return p[k] === undefined ? imagen[k] : p[k]; }
     var b = valor('brillo') / 100;
-    var automatic = RoomLight.level();
-    if (automatic !== null && p.brillo === undefined) b = automatic / 100;
     SceneColor.set(valor('tono'), valor('saturacion'), valor('contraste'));
     var sombra = $('sombra');
     sombra.hidden = !imagen.sombra;
@@ -922,20 +918,10 @@
     if (p.nivelInactivo !== undefined) b = Math.min(b, p.nivelInactivo / 100);
     else if (inactivo) b = Math.min(b, a.nivelInactivo / 100);
     var op = (1 - b).toFixed(2);
-    var dimmer = $('atenuador');
-    if (Number(dimmer.style.opacity) !== Number(op)) {
-      dimmer.style.transitionDuration = fromSensor === true ? '10s' : '.6s';
-      dimmer.style.opacity = op;
-    }
+    if ($('atenuador').style.opacity !== op) $('atenuador').style.opacity = op;
   }
 
   function cambiarBrillo(paso) {
-    if (RoomLight.level() !== null) {
-      var offset = Math.max(-30, Math.min(30, estado.imagen.light.offset + paso * 100));
-      App.setLight('offset', offset);
-      aviso(T().light.offset + ' ' + (offset > 0 ? '+' : '') + offset + ' · ' + RoomLight.level() + '%');
-      return;
-    }
     ajustarImagen('brillo', Math.max(20, Math.min(100, estado.imagen.brillo + paso * 100)));
     aviso(T().brillo + ' ' + estado.imagen.brillo + '%');
   }
@@ -996,13 +982,6 @@
     OPCIONES_IMAGEN: valoresImagen,
     imagen: function (clave) { return estado.imagen[clave]; },
     setImagen: ajustarImagen,
-    setLight: function (key, value) {
-      var updated = Object.assign({}, estado.imagen.light);
-      updated[key] = value;
-      estado.imagen.light = RoomLight.profile(updated);
-      RoomLight.configure(estado.imagen.light, aplicarBrillo);
-      guardarImagen();
-    },
     resetImagen: function () { cargarImagen(true); guardarImagen(); },
     OPCIONES_ATENUACION: OPCIONES_ATENUACION,
     atenuacion: function () { return estado.atenuacion; },

@@ -200,11 +200,11 @@
       items.push({ texto: t.ambientes, icono: 'ambientes', valor: nombreEscenaActual(), sub: 'ambientes' });
       items.push({ texto: t.crearAmbiente, icono: 'crear', sub: 'crear' });
       items.push({ texto: t.localMusic, icono: 'musica', valor: nombreMusica(t), sub: 'musica' });
-      items.push({ seccion: t.light.scene + ' · ' + nombreEscenaActual(), scope: true });
+      items.push({ seccion: t.sceneOnly + ' · ' + nombreEscenaActual(), scope: true });
       if (window.NowPlaying) items.push({ texto: 'Music Assistant', icono: 'musica',
         valor: NowPlaying.enabled() ? t.si : t.no, sub: 'ma' });
-      items.push({ texto: t.picture, icono: 'brillo', valor: RoomLight.level() === null ? App.imagen('brillo') + '%' : t.ma.auto, sub: 'imagen' });
-      items.push({ seccion: t.light.general });
+      items.push({ texto: t.picture, icono: 'brillo', valor: App.imagen('brillo') + '%', sub: 'imagen' });
+      items.push({ seccion: t.general });
       items.push({ texto: t.relojClima, icono: 'reloj', valor: t.opciones.tipo[r.tipo], sub: 'reloj' });
       items.push({ texto: t.ubicacion, icono: 'ubicacion', valor: App.ubicacion().nombre, sub: 'ubicacion' });
       items.push({ texto: t.idioma, icono: 'idioma', valor: t.nombreIdioma, sub: 'idioma' });
@@ -414,52 +414,15 @@
         items.push({ texto: t.intervalo, valor: duracionFoto(t, App.imagen('intervalo')), sub: 'intervalo' });
       }
       function opcion(k) {
-        items.push({ texto: k === 'brillo' && App.imagen('light').enabled ? t.light.manual : t[k], valor: valorImagen(k, App.imagen(k)), sub: 'imagen:' + k });
+        items.push({ texto: t[k], valor: valorImagen(k, App.imagen(k)), sub: 'imagen:' + k });
       }
       ['brillo', 'tono', 'saturacion', 'contraste'].forEach(opcion);
       items.push({ texto: t.atenuacion, icono: 'atenuacion', valor: resumenAtenuacion(t), sub: 'atenuacion' });
       items.push({ texto: t.sombra, interruptor: App.imagen('sombra'),
         accion: function () { App.setImagen('sombra', !App.imagen('sombra')); } });
       if (App.imagen('sombra')) ['intensidad', 'altura'].forEach(opcion);
-      items.push({ texto: t.light.name, icono: 'brillo', valor: App.imagen('light').enabled ? t.si : t.no, sub: 'light' });
       items.push({ texto: t.resetPicture, sub: 'imagen:reset' });
       return t.picture;
-    },
-    light: function (t) {
-      var l = t.light, cfg = App.imagen('light'), report = RoomLight.report();
-      var value = RoomLight.level();
-      items.push({ texto: l.auto, interruptor: cfg.enabled,
-        accion: function () { App.setLight('enabled', !cfg.enabled); } });
-      items.push({ texto: l[report.status], sensor: true, info: true,
-        valor: report.lux === null ? '' : (Math.round(report.lux * 10) / 10) + ' lx' });
-      items.push({ texto: l.sensor, sensor: true, info: true, valor: l[report.capability] });
-      items.push({ texto: l.source, sensor: true, info: true, valor: report.provider || '–' });
-      if (value !== null) items.push({ texto: l.level, sensor: true, info: true, valor: value + '%' });
-      else items.push({ texto: report.lux === null ? l.fallback : l.manual, sensor: true, info: true,
-        valor: App.imagen('brillo') + '%' });
-      items.push({ texto: l.details, sub: 'light:details' });
-      items.push({ texto: l.retry, accion: RoomLight.retry });
-      ['min', 'max', 'daylight', 'offset'].forEach(function (k) {
-        var values = RoomLight.limits[k];
-        var text = k === 'offset' ? (cfg[k] > 0 ? '+' : '') + cfg[k] : cfg[k] + (k === 'daylight' ? ' lx' : '%');
-        items.push({ texto: l[k], valor: text,
-          accion: function () { App.setLight(k, values[(values.indexOf(cfg[k]) + 1) % values.length]); } });
-      });
-      return l.name;
-    },
-    'light:details': function (t) {
-      var l = t.light, r = RoomLight.report();
-      items.push({ texto: l[r.status], sensor: true, info: true,
-        valor: r.lux === null ? '' : (Math.round(r.lux * 10) / 10) + ' lx' });
-      items.push({ texto: l.sensor, sensor: true, info: true, valor: l[r.capability] });
-      ['Tizen', 'AmbientLightSensor', 'devicelight'].forEach(function (k) {
-        var state = r.details[k];
-        items.push({ texto: k === 'Tizen' ? 'Tizen LIGHT' : k, sensor: true, info: true,
-          valor: state === 'reading' ? l.valid : l[state] });
-      });
-      items.push({ texto: l.change, sensor: true, info: true });
-      items.push({ texto: l.retry, accion: RoomLight.retry });
-      return l.details;
     },
     intervalo: function (t) {
       App.INTERVALOS.forEach(function (v) {
@@ -571,7 +534,7 @@
           previa: function () { App.previewAtenuacion(k, v); },
           accion: function () { App.setImagen(k, v); atras(); } });
       });
-      return k === 'brillo' && App.imagen('light').enabled ? t.light.manual : t[k];
+      return t[k];
     };
   });
   GRUPOS.forEach(function (g) { NIVELES['ambientes:' + g] = nivelGrupo(g); });
@@ -612,12 +575,11 @@
     var t = App.t();
     var f = NIVELES[nivel()];
     if (!f) { pila = ['raiz']; claves = [null]; f = NIVELES.raiz; }
-    RoomLight.diagnose(nivel() === 'light' || nivel() === 'light:details');
     var texto = f(t);
     var scope = $('menu-scene');
     scope.hidden = pila[1] !== 'imagen' && pila[1] !== 'ma';
     if (!scope.hidden) {
-      scope.textContent = t.light.scene + ' · ';
+      scope.textContent = t.sceneOnly + ' · ';
       var title = document.createElement('strong');
       title.textContent = nombreEscenaActual();
       scope.appendChild(title);
@@ -716,7 +678,6 @@
     if (it.separador) { li.className = 'separador'; return li; }
     if (it.seccion) { li.className = it.scope ? 'seccion scope' : 'seccion'; li.textContent = it.seccion; return li; }
     if (it.info) clases.push('info');
-    if (it.sensor) clases.push('sensor');
     if (i === foco) clases.push('foco');
 
     if (it.buscar) {
@@ -935,7 +896,6 @@
   function cerrar() {
     if (!abierto) return;
     abierto = false;
-    RoomLight.diagnose(false);
     restaurarPrevias();
     var input = $('buscar');
     if (input) input.blur();

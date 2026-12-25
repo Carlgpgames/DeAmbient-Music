@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.10.2';
+  var VERSION = '1.11.0';
   var S = window.AMBIENTE || {};
   var $ = function (id) { return document.getElementById(id); };
 
@@ -101,7 +101,7 @@
     imagen: null,
     atenuacion: null,
     misAmbientes: (function (a) { return Array.isArray(a) ? a : []; })(leer('misAmbientes', [])),
-    panelVisible: true
+    panelVisible: false
   };
 
   function T() { return window.TEXTOS[estado.idioma] || window.TEXTOS.es; }
@@ -1051,12 +1051,15 @@
 
   document.addEventListener('keydown', function (ev) {
     reiniciarInactividad();
+    var maKey = window.NowPlaying && NowPlaying.mediaKey(ev);
     if (inactivo) {
       inactivo = false;
       aplicarBrillo();
       // La primera tecla tras la inactividad solo despierta la pantalla (Return sí sale).
       if (ev.keyCode !== TECLA.RETURN && ev.keyCode !== TECLA.ESC) { ev.preventDefault(); return; }
     }
+
+    if (maKey) { ev.preventDefault(); return; }
 
     // Play/Pausa, CH+/CH- y demás teclas multimedia funcionan siempre, con o sin menú.
     if (window.Musica && window.Musica.tecla(ev.keyCode)) {

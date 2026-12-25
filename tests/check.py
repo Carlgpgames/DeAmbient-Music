@@ -28,6 +28,7 @@ def isolated_proxy():
     async def serve():
         server.BIND = server.TV = '127.0.0.1'
         server.KEY = (private/'tv.key').read_text().strip()
+        server.CONTROL = (private/'control.key').read_text().strip() if (private/'control.key').exists() else ''
         server.TOKEN = (private/'ma.token').read_text().strip()
         server.BUSY = asyncio.Lock()
         app = web.Application()
@@ -100,8 +101,9 @@ def run(root, data):
                 page.evaluate("k=>document.dispatchEvent(new KeyboardEvent('keydown',{keyCode:k,bubbles:true,cancelable:true}))",k)
         def pref():
             return page.evaluate("JSON.parse(localStorage.getItem('ambiente.nowPlaying.' + App.escena()))")
-        keys(13)
         assert page.evaluate("document.body.classList.contains('oculto')")
+        keys(13)
+        assert not page.evaluate("document.body.classList.contains('oculto')")
         keys(13,39,40,40,40,13)
         assert page.locator('#menu-titulo').text_content().strip()=='Music Assistant', (page.locator('#menu-titulo').text_content(),errors)
         keys(13)
@@ -115,7 +117,7 @@ def run(root, data):
         assert page.evaluate('NowPlaying.enabled()') and pref()['seconds']==15
         print('Gallery, live subscription, remote, menu and persistence OK')
         page.add_init_script("""window.WebSocket=class {
-          constructor(){ window.count=(window.count||0)+1; window.link=this; setTimeout(()=>this.onopen && this.onopen(),5); }
+          constructor(){ this.readyState=1; window.count=(window.count||0)+1; window.link=this; setTimeout(()=>this.onopen && this.onopen(),5); }
           send(s){ window.requests=(window.requests||[]).concat([Object.keys(JSON.parse(s)).sort().join(',')]); }
           close(){}
         }""")
@@ -126,7 +128,9 @@ def run(root, data):
         def update(**changes):
             page.evaluate("o=>link.onmessage({data:JSON.stringify(o)})",dict(data,**changes))
         before = page.locator('#fotos').bounding_box()
-        update()
+        update(quality={'format':'FLAC','bits':24,'rate':96000,'channels':2,'level':4})
+        assert page.locator('#np-format').inner_text()=='FLAC · 24 Bit · 96 kHz · Stereo'
+        assert page.locator('#np-meter .filled').count()==4
         page.wait_for_selector('#np.visible')
         page.wait_for_function("document.getElementById('np-cover').naturalWidth>0")
         page.wait_for_timeout(1300)

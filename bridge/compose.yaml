@@ -13,6 +13,8 @@ services:
     environment:
       BIND: 192.168.1.31
       TV: 192.168.1.141
+      HEOS_HOST: ${HEOS_HOST:-}
     volumes:
       - ${HOME}/.local/share/deambient/ma.token:/ma.token:ro
       - ${HOME}/.local/share/deambient/tv.key:/tv.key:ro
+      - ${HOME}/.local/share/deambient/control.key:/control.key:ro

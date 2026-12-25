@@ -314,17 +314,17 @@ window.TEXTOS.de = Object.assign({}, window.TEXTOS.en, {
   desactivada:'Aus',pantallaNegra:'Schwarzer Bildschirm'
 });
 window.TEXTOS.de.ma = {
-  hint:'Mit ◀ im Bild ein- oder ausblenden',bar:'Wiedergabeleiste',always:'Dauerhaft',auto:'Automatisch',
+  hint:'◀ Anzeige · ⏯ Pause / Fortsetzen',channels:'Kanäle',controlError:'Wiedergabe konnte nicht geändert werden',bar:'Wiedergabeleiste',always:'Dauerhaft',auto:'Automatisch',
   player:'Player',changes:'Bei Titelwechsel anzeigen',duration:'Anzeigedauer',cover:'Albumcover',
   progress:'Fortschrittsbalken',transparency:'Transparenz',connected:'Verbunden',playing:'Wiedergabe',unknown:'Unbekannter Titel'
 };
 window.TEXTOS.en.ma = {
-  hint:'Press ◀ while viewing art to toggle',bar:'Playback bar',always:'Always',auto:'Automatic',
+  hint:'◀ Overlay · ⏯ Pause / resume',channels:'channels',controlError:'Playback control unavailable',bar:'Playback bar',always:'Always',auto:'Automatic',
   player:'Player',changes:'Show on track change',duration:'Show for',cover:'Album cover',
   progress:'Progress bar',transparency:'Transparency',connected:'Connected',playing:'Now playing',unknown:'Unknown track'
 };
 window.TEXTOS.es.ma = {
-  hint:'Pulsa ◀ para mostrar u ocultar',bar:'Barra de reproducción',always:'Siempre',auto:'Automático',
+  hint:'◀ Barra · ⏯ Pausar / continuar',channels:'canales',controlError:'Control de reproducción no disponible',bar:'Barra de reproducción',always:'Siempre',auto:'Automático',
   player:'Reproductor',changes:'Mostrar al cambiar de pista',duration:'Duración',cover:'Portada',
   progress:'Barra de progreso',transparency:'Transparencia',connected:'Conectado',playing:'Reproduciendo',unknown:'Pista desconocida'
 };

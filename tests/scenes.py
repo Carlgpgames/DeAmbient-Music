@@ -58,7 +58,10 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     assert b['size']==26 and b['transparency']==40 and b['player']==''
     js("App.setEscena('aurora'); App.setImagen('brillo',75)")
     page.reload(wait_until='load')
-    assert js("NowPlaying.server()==='192.168.1.42' && !window.conn"),(js("App.escena()"),pref("aurora"),errors)
+    assert js("NowPlaying.server()==='192.168.1.42' && conn.url==='ws://192.168.1.42:18765/tv'"),(js("App.escena()"),pref("aurora"),errors)
+    # Hidden bar keeps the transport active, without loading the artwork.
+    js("conn.onopen();conn.onmessage({data:JSON.stringify({player:'A',state:'playing',title:'Test'})})")
+    assert not page.locator('#np.visible').count()
     assert pref('aurora')==a and pref('minimal')==b
     assert js("JSON.parse(localStorage.getItem('ambiente.nowPlaying')).seconds")==15
     print('PASS all MA preferences, legacy migration, menu scope, scene change and restart')
@@ -92,6 +95,9 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     js("App.setAtenuacion('noche',false)")
     assert js("atenuador.style.opacity")== '0.25'
     js("App.resetImagen()")
+    # Hidden bar keeps the transport active, without loading the artwork.
+    js("conn.onopen();conn.onmessage({data:JSON.stringify({player:'A',state:'playing',title:'Test'})})")
+    assert not page.locator('#np.visible').count()
     assert pref('aurora')==a and pref('minimal')==b
     print('PASS upgrade from 1.10.1, manual brightness, night dimming, reset and three languages')
     js("""const custom=App.crearAmbiente({nombre:'My scene',modo:'cuadro',paspartu:'blanco',items:[]});

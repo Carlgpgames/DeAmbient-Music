@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="oculto">
   <div id="scene-picture">
     <canvas id="fondo" width="192" height="108"></canvas>
     <div id="video-layer"><video id="video" muted loop playsinline preload="auto"></video></div>
@@ -43,6 +43,7 @@
       <div id="np-label"><span id="np-status"></span><span id="np-player"></span></div>
       <div id="np-title"></div>
       <div id="np-byline"></div>
+      <div id="np-quality" hidden><span id="np-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="np-format"></span></div>
     </div>
     <div id="np-time">
       <div id="np-times"><span id="np-elapsed"></span><span id="np-left"></span></div>

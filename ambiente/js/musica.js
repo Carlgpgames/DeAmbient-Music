@@ -181,16 +181,21 @@
     ChannelUp: 427, ChannelDown: 428, MediaTrackNext: 10233, MediaTrackPrevious: 10232,
     MediaFastForward: 417, MediaRewind: 412
   };
-  function teclasMultimedia(activar) {
+  var teclasRegistradas = {};
+  function teclasMultimedia() {
     if (!window.tizen || !tizen.tvinputdevice) return;
     Object.keys(TECLAS).forEach(function (k) {
+      var activar = habilitada || (window.NowPlaying && NowPlaying.enabled() &&
+        (k === 'MediaPlayPause' || k === 'MediaPause' || k === 'MediaPlay'));
+      if (!!activar === !!teclasRegistradas[k]) return;
       try {
         if (activar) tizen.tvinputdevice.registerKey(k);
         else tizen.tvinputdevice.unregisterKey(k);
+        teclasRegistradas[k] = activar;
       } catch (ignore) {}
     });
   }
-  if (habilitada) teclasMultimedia(true);
+  if (habilitada) teclasMultimedia();
 
   // Devuelve true si la tecla era de música.
   function tecla(codigo) {
@@ -238,11 +243,12 @@
   }
 
   window.Musica = {
+    actualizarTeclas: teclasMultimedia,
     habilitada: function () { return habilitada; },
     habilitar: function (valor) {
       habilitada = valor === true;
       try { localStorage.setItem('ambiente.audioEnabled', String(habilitada)); } catch (ignore) {}
-      teclasMultimedia(habilitada);
+      teclasMultimedia();
       if (!habilitada) detener();
       else guardar(null); // opt-in never starts a previously saved station
     },

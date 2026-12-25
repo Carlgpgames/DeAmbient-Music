@@ -27,3 +27,5 @@ node_modules/
 
 __pycache__/
 ambiente/js/ma-local.js
+
+bridge/.env

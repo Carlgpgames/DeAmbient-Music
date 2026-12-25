@@ -1,6 +1,6 @@
 # DeAmbient Music
 
-**Art and music on your Samsung TV** · [Version 1.10.2](ambiente/config.xml) · [MIT license](LICENSE)
+**Art and music on your Samsung TV** · [Version 1.11.0](ambiente/config.xml) · [MIT license](LICENSE)
 
 DeAmbient Music displays artwork, photos and videos across your TV screen. Its optional Music Assistant overlay shows the current track while playback continues on your existing player.
 
@@ -12,7 +12,7 @@ This project builds on **[DeAmbient Mode](https://github.com/dropdream/DeAmbient
 
 ## Download and installation
 
-Download **[DeAmbient-Music-1.10.2.wgt](https://github.com/Carlgpgames/DeAmbient-Music/releases/download/v1.10.2/DeAmbient-Music-1.10.2.wgt)** from the [latest release](https://github.com/Carlgpgames/DeAmbient-Music/releases/latest). Install it using [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) with developer mode enabled on your TV.
+Download the public WGT from the [latest release](https://github.com/Carlgpgames/DeAmbient-Music/releases/latest). Install it using [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) with developer mode enabled on your TV.
 
 The release package works as a standalone art display. It contains no private Music Assistant bridge key. To connect your own Music Assistant server, configure the bridge and create a local package using your own key as described in the [setup guide](README-Music.md).
 
@@ -21,14 +21,14 @@ The app uses the ID `AmbMusic01.DeAmbientMusic` and can coexist with the origina
 ## Features
 
 - Full-screen art galleries, space images, animated backgrounds and USB photos or videos.
-- Optional Music Assistant overlay with track title, artist, album, cover, elapsed and remaining time, and a progress bar.
+- Optional Music Assistant overlay with track title, artist, album, cover, elapsed and remaining time, a progress bar and four quality bars when source information is available.
 - Per-scene image controls, including brightness, hue, saturation, contrast, night dimming, idle dimming and an optional bottom gradient.
 - Per-scene Music Assistant preferences, including player, server, visibility mode, track-change behavior, duration, cover, progress, transparency and size.
 - Configurable slideshow intervals from 10 seconds to 60 minutes, plus an option to keep the current image.
 - Customizable clocks and weather inherited from the original app.
 - English, German and Spanish menus.
 
-Music Assistant and internal TV audio playback are disabled on a fresh installation. The overlay reads playback metadata. It sends no playback, volume or input-selection commands. Start and control your music using Music Assistant, Home Assistant or your usual controller.
+Music Assistant and internal TV audio playback are disabled on a fresh installation. The clock and date start hidden. Press OK to show them. With the local transport key and Music Assistant enabled for a scene, the Samsung remote can pause or continue the active Music Assistant queue or Spotify Connect session on the selected HEOS player. The bridge cannot select an input, change volume or start a new track.
 
 ## Scene settings
 
@@ -50,6 +50,8 @@ Version 1.10.2 removes the experimental light-sensor feature. On the tested Sams
 | Right | Open the menu | Open a submenu |
 | Left | Toggle the Music Assistant overlay when enabled | Go back |
 | Up / Down | Adjust scene brightness | Move the selection or preview an image setting |
+| Pause or Play/Pause | Pause or resume the active session | Same |
+| Play | Resume a paused session | Same |
 | OK | Toggle the clock | Confirm or toggle a setting |
 | Return | Exit the app | Cancel a preview or go back |
 
@@ -59,9 +61,9 @@ Internal radio and USB playback are optional. Enable them explicitly in the inte
 
 See the [setup guide](README-Music.md) for bridge configuration, local builds, signing, tests and updates.
 
-The repository contains the [TV app](ambiente/), the [read-only bridge](bridge/) and [tests](tests/). Build outputs, private keys and authentication tokens are excluded from Git.
+The repository contains the [TV app](ambiente/), the [local bridge](bridge/) and [tests](tests/). Build outputs, private keys and authentication tokens are excluded from Git.
 
-A local package may contain your bridge's private reader key. Keep personalized packages private. Public release packages omit this key.
+A local package may contain your bridge's private bridge key. Keep personalized packages private. Public release packages omit this key.
 
 ## Credits and license
 

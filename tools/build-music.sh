@@ -21,7 +21,9 @@ cp -R ambiente/. "$stage/"
 if [[ "${MUSIC_PUBLIC:-}" == 1 ]]; then
   echo "// Public build. Add a private bridge key in a local build." > "$stage/js/ma-local.js"
 else
-python3 - "$D/tv.key" "$stage/js/ma-local.js" <<'PY'
+key="$D/control.key"
+test -f "$key" || key="$D/tv.key"
+python3 - "$key" "$stage/js/ma-local.js" <<'PY'
 import re,sys
 from pathlib import Path
 key=Path(sys.argv[1]).read_text().strip()

@@ -34,3 +34,17 @@ body.np-open:not(.menu-abierto).pos-abajo-izq #panel,
 body.np-open:not(.menu-abierto).pos-abajo-der #panel,
 body.np-open:not(.menu-abierto).lado-abajo #barra-clima,
 body.np-open:not(.menu-abierto) #credito.visible { opacity: 0; }
+
+#np-quality { margin-top: .4em; font-size: .66em; line-height: 1.2; color: #d5dbe1; }
+#np-meter { display: inline-flex; vertical-align: baseline; align-items: flex-end; margin-right: .52em; }
+#np-meter[hidden] { display: none; }
+#np-meter i { width: .25em; margin-right: .12em; border-radius: .06em; background: currentColor; opacity: .25; }
+#np-meter i:nth-child(1) { height: .32em; }
+#np-meter i:nth-child(2) { height: .54em; }
+#np-meter i:nth-child(3) { height: .76em; }
+#np-meter i:nth-child(4) { height: .98em; }
+#np-meter .filled { opacity: 1; }
+#np-meter[data-level="1"] { color: #ef5350; }
+#np-meter[data-level="2"] { color: #ff9800; }
+#np-meter[data-level="3"] { color: #f4d35e; }
+#np-meter[data-level="4"] { color: #66bb6a; }

@@ -1,4 +1,4 @@
-// Read-only. The TV sends one subscription per connection and no playback commands.
+// Playback control is limited to an explicit remote key and the current MA queue.
 (function () {
   'use strict';
   var legacy = 'ambiente.nowPlaying', key, cfg, $ = function (id) { return document.getElementById('np' + id); };
@@ -61,6 +61,43 @@
     if (window.Menu && Menu.abierto() && document.getElementById('buscar') &&
         document.getElementById('buscar').getAttribute('data-tipo') === 'server') Menu.refrescar();
   }
+  function quality(info) {
+    var level = info && info.level || 0, meter = $('-meter');
+    $('-quality').hidden = !(info && info.format);
+    meter.hidden = !level;
+    meter.setAttribute('data-level', String(level));
+    for (var i = 0; i < 4; i++) meter.children[i].classList.toggle('filled', i < level);
+    var parts = [];
+    function format(n) { return App.idioma() === 'en' ? String(n) : String(n).replace('.', ','); }
+    if (info && info.format) {
+      parts.push(info.format);
+      if (info.bits) parts.push(info.bits + ' Bit');
+      if (info.kbps) parts.push(format(info.kbps) + ' kbit/s');
+      if (info.rate) parts.push(info.rate >= 1000000 ? format(info.rate / 1000000) + ' MHz' : format(info.rate / 1000) + ' kHz');
+      if (info.channels) parts.push(info.channels === 1 ? 'Mono' : info.channels === 2 ? 'Stereo' : info.channels + ' ' + App.t().ma.channels);
+    }
+    $('-format').textContent = parts.join(' · ');
+  }
+
+  var lastPress = -Infinity;
+  function mediaKey(event) {
+    var code = event.keyCode;
+    if (!cfg.enabled || document.hidden || (code !== 19 && code !== 10252 && code !== 415) ||
+        (window.Musica && Musica.actual())) return false;
+    if (event.repeat || performance.now() - lastPress < 500) return true;
+    if (!online || !state.control || !socket || socket.readyState !== 1) {
+      App.aviso(!online ? App.t().sinConexion : App.t().ma.controlError, 2200);
+      return true;
+    }
+    if (code === 415 && state.state !== 'paused') return true;
+    lastPress = performance.now();
+    try {
+      socket.send(JSON.stringify({command: state.state === 'playing' ? 'pause' : 'play',
+        track: state.track, player: state.player}));
+    } catch (ignore) { reconnect(); }
+    return true;
+  }
+
   function render() {
     var t = App.t().ma;
     $('').style.fontSize = cfg.size + 'px';
@@ -68,7 +105,8 @@
     $('-title').textContent = state.title || t.unknown;
     $('-byline').textContent = [state.artist, state.album].filter(Boolean).join('   ·   ');
     $('-status').textContent = state.state === 'paused' ? App.t().pausada : t.playing;
-    $('-player').textContent = players[state.player] || '';
+    quality(state.quality);
+    $('-player').textContent = state.transport === 'spotify' ? 'Spotify · ' + (players[state.player] || '') : players[state.player] || '';
     if (typeof state.cover === 'string' && state.cover !== $('-cover').getAttribute('src')) {
       $('-cover').hidden = true;
       if (cfg.cover && state.cover.indexOf('data:image/jpeg;base64,') === 0) $('-cover').src = state.cover;
@@ -90,8 +128,9 @@
     if (redraw) refreshMenu();
     if (state.state !== 'playing' && state.state !== 'paused') { show(false); return; }
     render();
+    if (cfg.mode === 'off') { show(false); return; }
     if (state.state === 'paused') {
-      if (transition && shown) show(true);
+      if (transition && (shown || performance.now() - lastPress < 5000)) show(true);
     } else if (transition || (changed && cfg.changes)) show(true);
   }
   function reset() {
@@ -116,17 +155,19 @@
   }
   function connect() {
     reset();
-    if (!cfg.enabled || cfg.mode === 'off' || document.hidden || !window.MA_KEY) return;
+    if (window.Musica) Musica.actualizarTeclas();
+    if (!cfg.enabled || document.hidden || !window.MA_KEY) return;
     try {
       socket = new WebSocket('ws://' + cfg.server + ':18765/tv');
       timeout = setTimeout(reconnect, 14000);
       socket.onopen = function () {
-        socket.send(JSON.stringify({ key: window.MA_KEY, player: cfg.player, cover: cfg.cover }));
+        socket.send(JSON.stringify({ key: window.MA_KEY, player: cfg.player, cover: cfg.cover && cfg.mode !== 'off' }));
       };
       socket.onmessage = function (event) {
         try {
           var packet = JSON.parse(event.data);
-          if (!packet.heartbeat) update(packet);
+          if (packet.controlError) App.aviso(App.t().ma.controlError, 2200);
+          else if (!packet.heartbeat) update(packet);
           clearTimeout(timeout);
           timeout = setTimeout(reconnect, 55000);
           delay = 1000;
@@ -164,11 +205,12 @@
     toggle('progress', m.progress);
     option('transparency', m.transparency, [10, 25, 40, 55, 70], ['10%', '25%', '40%', '55%', '70%']);
     option('size', t.tamano, [22, 26, 31], [t.opciones.tamano.pequeno, t.opciones.tamano.mediano, t.opciones.tamano.grande]);
-    items.push({ seccion: online ? m.connected : cfg.enabled && cfg.mode !== 'off' ? t.sinConexion : t.no });
+    items.push({ seccion: online ? m.connected : cfg.enabled ? t.sinConexion : t.no });
     items.push({ buscar: 'server' });
   }
   window.NowPlaying = {
     scene: scene,
+    mediaKey: mediaKey,
     settings: settings,
     enabled: function () { return cfg.enabled; },
     server: function () { return cfg.server; },

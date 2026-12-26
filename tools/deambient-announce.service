@@ -1,0 +1,19 @@
+[Unit]
+Description=DeAmbient local service names
+After=avahi-daemon.service network-online.target
+Requires=avahi-daemon.service
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/deambient-announce
+ExecStart=/usr/bin/python3 /usr/local/lib/deambient/announce.py $INTERFACE $ADDRESS $SERVICES
+Restart=on-failure
+RestartSec=30
+User=deambient-mdns
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

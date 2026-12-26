@@ -63,6 +63,11 @@
     var w = movie ? src.videoWidth : src.naturalWidth;
     var h = movie ? src.videoHeight : src.naturalHeight;
     if (!w || !h) return;
+    // Keep large local originals on the native image layer. A second
+    // full-resolution canvas for a 170 MP painting would exhaust TV memory.
+    if (!movie && /^(file:|http:\/\/[^/]+:[0-9]+\/original\/)/.test(src.src) && (w > 1920 || h > 1080)) {
+      fallback(layer); return;
+    }
     try {
       var out = layer.output;
       if (!out) {

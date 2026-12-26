@@ -12,7 +12,7 @@ from bridge.spotify import Receiver
 
 async def main():
     # Receiver connections below point exclusively to the loopback fixture.
-    pid = '587783247'
+    pid = '123456789'
     mock = dict(sid=4, state='play', song='Current Spotify', artist='Artist')
     listeners, commands = set(), []
     async def event():

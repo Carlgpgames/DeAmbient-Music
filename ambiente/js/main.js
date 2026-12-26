@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.11.0';
+  var VERSION = '1.14.0';
   var S = window.AMBIENTE || {};
   var $ = function (id) { return document.getElementById(id); };
 
@@ -36,8 +36,8 @@
     clima: false,
     musica: true
   };
-  function leerReloj() {
-    var r = leer('reloj', {}) || {};
+  function leerReloj(profile) {
+    var r = profile || leer('reloj', {}) || {};
     if (r.tipo === 'clasico') r.tipo = 'porcelana'; // nombre usado en la versión 1.2.0
     var out = {};
     for (var k in RELOJ_POR_DEFECTO) {
@@ -114,9 +114,12 @@
   var MODOS = ['pantalla', 'cuadro', 'galeria'];
   var PASPARTUS = ['blanco', 'crema', 'negro'];
   function normalizarAmbiente(a) {
+    if (Servers.legacy() && /^art:\/\/(?:[0-9a-f]{24}|v2_[a-zA-Z0-9_-]+)$/.test(a.uri))
+      a.uri = 'art://' + Servers.legacy() + '/' + a.uri.slice(6);
     var items = Array.isArray(a.items) ? a.items : (a.fotos || []).map(function (u) { return { uri: u, tipo: 'imagen' }; });
     return {
-      id: a.id, nombre: a.nombre, uri: a.uri,
+      id: a.id, nombre: a.nombre, uri: a.uri, path:a.path, includeNew: a.includeNew === true,
+      file: a.file || 'deambient.json',
       items: items.filter(function (i) { return i && typeof i.uri === 'string'; }),
       modo: MODOS.indexOf(a.modo) >= 0 ? a.modo : 'pantalla',
       paspartu: PASPARTUS.indexOf(a.paspartu) >= 0 ? a.paspartu : 'blanco'
@@ -124,20 +127,28 @@
   }
   estado.misAmbientes = estado.misAmbientes.filter(function (a) { return a && a.id; }).map(normalizarAmbiente);
 
+  estado.misAmbientes.forEach(function (a, i, all) {
+    if (all.slice(0,i).some(function (other) { return other.uri === a.uri && other.file === a.file; }))
+      a.file = 'deambient-' + a.id + '.json';
+  });
+  function propia(id) {
+    return estado.misAmbientes.filter(function (a) { return a.id === id; })[0];
+  }
   function resumenAmbiente(a) {
     var t = T(), f = 0, v = 0;
     a.items.forEach(function (i) { if (i.tipo === 'video') v++; else f++; });
     var partes = [t.modos[a.modo]];
+    if (/^art:\/\//.test(a.uri)) partes.unshift(t.serverArt);
     if (f) partes.push(t.nFotos(f));
     if (v) partes.push(t.nVideos(v));
     return partes.join(' · ');
   }
 
   function escenaPropia(a) {
-    var e = { id: a.id, nombre: a.nombre, propio: true, detalle: resumenAmbiente(a), modo: a.modo };
+    var e = { id: a.id, nombre: a.nombre, propio: true, storage:SceneFiles.storage(a), detalle: resumenAmbiente(a), modo: a.modo };
     if (a.modo === 'pantalla') {
       e.tipo = 'fotos';
-      e.fotos = a.items.map(function (i) { return { src: i.uri, tipo: i.tipo }; });
+      e.fotos = a.items.map(function (i) { return { src: i.uri, tipo: i.tipo, name:i.name }; });
     } else {
       e.tipo = 'cuadros';
       e.piezas = a.items;
@@ -147,19 +158,33 @@
   }
 
   // ---------- Catálogo de ambientes ----------
+  var sceneNames = leer('sceneNames', {}) || {};
+  function nameScene(id, name) {
+    if (name) sceneNames[id] = name;
+    else delete sceneNames[id];
+    guardar('sceneNames', sceneNames);
+  }
+  function catalogName(entry) {
+    var names = T().catalog;
+    return entry[estado.idioma] || (names && Object.prototype.hasOwnProperty.call(names, entry.id) && names[entry.id]) ||
+      entry.en || entry.es || entry.id;
+  }
   function escenas() {
     var lista = [];
     estado.misAmbientes.forEach(function (a) { lista.push(escenaPropia(a)); });
     (window.Videos ? window.Videos.lista() : []).forEach(function (v) {
-      lista.push({ id: v.id, tipo: 'video', grupo: v.grupo, nombre: v[estado.idioma] || v.en || v.es || v.id, autor: v.autor });
+      lista.push({ id: v.id, tipo: 'video', grupo: v.grupo, nombre: catalogName(v), autor: v.autor });
     });
     (S.galerias || []).forEach(function (g) {
-      lista.push({ id: g.id, tipo: 'fotos', galeria: g, nombre: g[estado.idioma] || g.en || g.es || g.id,
+      lista.push({ id: g.id, tipo: 'fotos', galeria: g, nombre: catalogName(g),
         detalle: (T().grupos[g.grupo] || '') + ' · ' + (window.Galerias ? window.Galerias.nombreFuente(g.fuente) : g.fuente) });
     });
     lista.push({ id: 'aurora', tipo: 'aurora', nombre: T().escenas.aurora });
     lista.push({ id: 'minimal', tipo: 'minimal', nombre: T().escenas.minimal });
     if (S.fotos && S.fotos.length) lista.push({ id: 'fotos', tipo: 'fotos', fotos: S.fotos, nombre: T().escenas.fotos });
+    lista.forEach(function (entry) {
+      if (!entry.propio && typeof sceneNames[entry.id] === 'string') entry.nombre = sceneNames[entry.id];
+    });
     return lista;
   }
   function buscarEscena(id) {
@@ -579,7 +604,7 @@
   }
 
   // ---------- Fotos ----------
-  var fotoIdx = -1, capaActiva = 'fotoA', temporizadorFotos = null, intentosFallidos = 0, cargaFoto = 0;
+  var photoDeck, capaActiva = 'fotoA', temporizadorFotos = null, intentosFallidos = 0, cargaFoto = 0;
   var temporizadorCredito = null;
 
   // Crédito de la obra (galerías): título y fecha; autor y origen.
@@ -638,12 +663,12 @@
     var escena = escenaActiva;
     var lista = escena.fotos || [];
     if (!lista.length) return;
-    fotoIdx = (fotoIdx + 1) % lista.length;
-    var item = lista[fotoIdx];
+    var item = photoDeck.next();
     var src = typeof item === 'string' ? item : item.src;
-    programarSiguiente(30000); // watchdog while loading, separate from the visible duration
+    programarSiguiente(escena.propio ? 90000 : 30000); // watchdog while loading, separate from the visible duration
     if (item.tipo === 'video') {
       cargaFoto++; // una foto anterior que aún esté cargando ya no debe tapar el video
+      photoDeck.shown(item);
       mostrarVideoEnPresentacion(src, escena, lista);
       return;
     }
@@ -654,6 +679,7 @@
     img.onload = function () {
       if (n !== cargaFoto || escena !== escenaActiva) return;
       intentosFallidos = 0;
+      photoDeck.shown(item);
       programarSiguiente(segFoto * 1000);
       mostrarCredito(item);
       terminarVideoEnPresentacion();
@@ -783,13 +809,23 @@
     if (escenaActiva.galeria && !escenaActiva.fotos) aplicarEscena();
   });
 
-  function aplicarEscena() {
+  function aplicarEscena(restored) {
     escenaActiva = buscarEscena(estado.escena);
     estado.escena = escenaActiva.id;
     SceneColor.remove($('fotoA'));
     SceneColor.remove($('fotoB'));
     cargarImagen();
-    if (window.NowPlaying) NowPlaying.scene(estado.escena);
+    escenaActiva.order = estado.imagen.order;
+    estado.reloj = leerReloj(leer('reloj.' + estado.escena, null));
+    var location = leer('ubicacion.' + estado.escena, null) ||
+      leer('ubicacion', {nombre:S.ciudad, lat:S.latitud, lon:S.longitud});
+    if (location.lat !== estado.ubicacion.lat || location.lon !== estado.ubicacion.lon) {
+      estado.ubicacion = location;
+      if (window.NowPlaying) actualizarClima();
+    } else estado.ubicacion = location;
+    estado.panelVisible = leer('panel.' + estado.escena, false) === true;
+    document.body.classList.toggle('oculto', !estado.panelVisible);
+    if (window.NowPlaying) NowPlaying.scene(estado.escena, restored === true);
     if (window.Menu) Menu.refrescar();
     cambiarClase('tipo-', escenaActiva.tipo);
 
@@ -806,7 +842,7 @@
     document.body.classList.toggle('modo-arte', !!escenaActiva.galeria);
     if (escenaActiva.tipo === 'fotos') {
       var empezar = function () {
-        fotoIdx = -1;
+        photoDeck = SceneOrder.deck(escenaActiva.id, escenaActiva.fotos, escenaActiva.order);
         intentosFallidos = 0;
         siguienteFoto();
       };
@@ -826,6 +862,8 @@
     } else {
       soltarVideo();
     }
+    aplicarReloj();
+    if (!restored && window.NowPlaying) SceneFiles.open(estado.escena, propia(estado.escena));
   }
 
   // Picture profiles use stable scene IDs, independent of the current artwork or language.
@@ -845,6 +883,8 @@
     var perfil = restablecer ? {} : leer('imagen.' + estado.escena, {}) || {};
     var duracion = escenaActiva.galeria ? (S.segundosPorObra || 90) : (S.segundosPorFoto || 60);
     var inicial = { intervalo: intervalos.indexOf(perfil.intervalo) >= 0 ? perfil.intervalo : duracion,
+      order: SceneOrder.modes.indexOf(perfil.order) >= 0 ? perfil.order :
+        (escenaActiva.galeria || /^art:/.test((propia(estado.escena) || {}).uri) ? 'shuffle' : 'sequence'),
       brillo: 100, tono: 0, saturacion: 100, contraste: 100,
       sombra: perfil.sombra === true, intensidad: 55, altura: 60 };
     if (!restablecer && typeof anterior === 'number' && anterior >= .2 && anterior <= 1) {
@@ -864,11 +904,19 @@
 
   function guardarImagen() {
     guardar('imagen.' + estado.escena, Object.assign({}, estado.imagen, { atenuacion: estado.atenuacion }));
+    SceneFiles.changed();
     previaBrillo = null;
     aplicarBrillo();
   }
 
   function ajustarImagen(clave, valor) {
+    if (clave === 'order') {
+      if (SceneOrder.modes.indexOf(valor) < 0) return;
+      estado.imagen.order = valor;
+      guardarImagen();
+      aplicarEscena(true);
+      return;
+    }
     if (clave === 'intervalo') {
       if (intervalos.indexOf(valor) < 0) return;
     } else if (clave === 'sombra') {
@@ -877,6 +925,98 @@
     estado.imagen[clave] = valor;
     if (clave === 'intervalo') aplicarIntervalo(true);
     guardarImagen();
+  }
+
+  var layouts = ['fullscreen', 'frame', 'wall'], mats = ['white','cream','black'];
+  function sceneProfile() {
+    var a = propia(estado.escena), i = estado.imagen, d = estado.atenuacion;
+    var out = {
+      version:1, order:i.order, intervalSeconds:i.intervalo,
+      picture:{brightness:i.brillo, hue:i.tono, saturation:i.saturacion, contrast:i.contraste,
+        gradient:i.sombra, gradientStrength:i.intensidad, gradientHeight:i.altura},
+      dimming:{night:d.noche, from:d.desde, until:d.hasta, nightLevel:d.nivelNoche,
+        idleMinutes:d.minutos, idleLevel:d.nivelInactivo},
+      clock:Object.assign({visible:estado.panelVisible}, estado.reloj),
+      location:{name:estado.ubicacion.nombre, latitude:estado.ubicacion.lat, longitude:estado.ubicacion.lon},
+      musicAssistant:NowPlaying.profile()
+    };
+    if (escenaActiva.tipo !== 'fotos' && escenaActiva.tipo !== 'cuadros') {
+      delete out.order; delete out.intervalSeconds;
+    }
+    if (a) {
+      out.name = a.nombre;
+      out.layout = layouts[MODOS.indexOf(a.modo)];
+      out.mat = mats[PASPARTUS.indexOf(a.paspartu)];
+      out.includeNew = a.includeNew;
+      out.files = a.items.map(SceneFiles.filename);
+    } else if (sceneNames[estado.escena]) out.name = sceneNames[estado.escena];
+    return out;
+  }
+
+  function restoreScene(p, media) {
+    var id = estado.escena, a = propia(id), cur = sceneProfile();
+    var all = media && media.length ? media : a && a.items;
+    var chosen;
+    if (a) {
+      if (!Array.isArray(p.files) || !p.files.every(function (f) { return typeof f === 'string'; })) throw Error('files');
+      var index = Object.create(null);
+      all.forEach(function (item) { index[SceneFiles.filename(item)] = item; });
+      chosen = [];
+      p.files.forEach(function (name) {
+        if (index[name]) { chosen.push(index[name]); delete index[name]; }
+      });
+      if (p.includeNew === true) Object.keys(index).forEach(function (name) { chosen.push(index[name]); });
+      if (!chosen.length || MODOS[layouts.indexOf(p.layout)] === undefined || mats.indexOf(p.mat) < 0) throw Error('layout');
+    }
+    if (!p.picture || !p.dimming || !p.clock || !p.musicAssistant ||
+        (cur.order && (SceneOrder.modes.indexOf(p.order) < 0 || intervalos.indexOf(p.intervalSeconds) < 0))) throw Error('invalid');
+    var b = p.picture, d = p.dimming, c = p.clock, loc = p.location || cur.location;
+    if (typeof loc.name !== 'string' || loc.name.length > 160 ||
+        typeof loc.latitude !== 'number' || Math.abs(loc.latitude) > 90 ||
+        typeof loc.longitude !== 'number' || Math.abs(loc.longitude) > 180) throw Error('location');
+    var img = {order:p.order, intervalo:p.intervalSeconds, brillo:b.brightness, tono:b.hue, saturacion:b.saturation,
+      contraste:b.contrast, sombra:b.gradient, intensidad:b.gradientStrength, altura:b.gradientHeight,
+      atenuacion:{noche:d.night, desde:d.from, hasta:d.until, nivelNoche:d.nightLevel,
+        minutos:d.idleMinutes, nivelInactivo:d.idleLevel}};
+    if (typeof b.gradient !== 'boolean' || typeof d.night !== 'boolean' ||
+        Object.keys(valoresImagen).some(function (k) { return valoresImagen[k].indexOf(img[k]) < 0; }) ||
+        Object.keys(OPCIONES_ATENUACION).some(function (k) { return OPCIONES_ATENUACION[k].indexOf(img.atenuacion[k]) < 0; }))
+      throw Error('picture');
+    // An imported file must never redirect the private transport key to another host.
+    // Profiles saved before 1.14 have no title preference. Bind them to the TV's configured service.
+    if (!p.musicAssistant.metadata) p.musicAssistant.metadata = 'auto';
+    if (p.musicAssistant.server !== cur.musicAssistant.server && !Servers.find('ma', p.musicAssistant.server))
+      p.musicAssistant.server = cur.musicAssistant.server;
+    if (['auto','queue','player'].indexOf(p.musicAssistant.metadata) < 0) throw Error('music');
+    if (Object.keys(cur.musicAssistant).some(function (key) {
+      return typeof p.musicAssistant[key] !== typeof cur.musicAssistant[key];
+    }) || ['off','auto','always'].indexOf(p.musicAssistant.mode) < 0 ||
+      [5,10,15,30].indexOf(p.musicAssistant.seconds) < 0 ||
+      [10,25,40,55,70].indexOf(p.musicAssistant.transparency) < 0 ||
+      [22,26,31].indexOf(p.musicAssistant.size) < 0) throw Error('music');
+    var validated = leerReloj(c);
+    if (typeof c.visible !== 'boolean' || Object.keys(validated).some(function (k) {
+      return c[k] !== validated[k];
+    })) throw Error('clock');
+    var sameList = !a || (chosen.length === a.items.length && chosen.every(function (item, idx) {
+      return item.uri === a.items[idx].uri && item.tipo === a.items[idx].tipo;
+    }));
+    if (JSON.stringify(p) === JSON.stringify(cur) && sameList) return;
+    if (a) {
+      a.items = chosen;
+      if (typeof p.name === 'string' && p.name.trim()) a.nombre = p.name.trim().slice(0,120);
+      a.modo = MODOS[layouts.indexOf(p.layout)];
+      a.paspartu = PASPARTUS[mats.indexOf(p.mat)];
+      a.includeNew = p.includeNew === true;
+      guardar('misAmbientes', estado.misAmbientes);
+    }
+    if (!a) nameScene(id, typeof p.name === 'string' ? p.name.trim().slice(0,120) : '');
+    guardar('imagen.' + id, img);
+    guardar('reloj.' + id, validated);
+    guardar('ubicacion.' + id, {nombre:loc.name, lat:loc.latitude, lon:loc.longitude});
+    guardar('panel.' + id, c.visible === true);
+    guardar('nowPlaying.' + id, p.musicAssistant);
+    aplicarEscena(true);
   }
 
   // ---------- Brillo, noche e inactividad ----------
@@ -946,6 +1086,15 @@
     t: T,
     escenas: escenas,
     escena: function () { return estado.escena; },
+    sceneProfile: sceneProfile, restoreScene: restoreScene,
+    movePicture: function (from, to) {
+      var a = propia(estado.escena);
+      if (!a || !a.items[from] || !a.items[to]) return;
+      a.items.splice(to, 0, a.items.splice(from, 1)[0]);
+      guardar('misAmbientes', estado.misAmbientes);
+      ajustarImagen('order', 'sequence');
+    },
+    reloadScene: function () { SceneFiles.open(estado.escena, propia(estado.escena), true); },
     setEscena: function (id) {
       estado.escena = id;
       guardar('escena', id);
@@ -962,9 +1111,18 @@
     },
     OPCIONES_RELOJ: OPCIONES_RELOJ,
     reloj: function () { return estado.reloj; },
+    clockVisible: function () { return estado.panelVisible; },
+    toggleClock: function () {
+      estado.panelVisible = !estado.panelVisible;
+      guardar('panel.' + estado.escena, estado.panelVisible);
+      SceneFiles.changed();
+      document.body.classList.toggle('oculto', !estado.panelVisible);
+      if (escenaActiva.tipo === 'cuadros') window.Cuadros.reubicar();
+    },
     setReloj: function (clave, valor) {
       estado.reloj[clave] = valor;
-      guardar('reloj', estado.reloj);
+      guardar('reloj.' + estado.escena, estado.reloj);
+      SceneFiles.changed();
       aplicarReloj();
     },
     // Muestra un ajuste sin guardarlo (al recorrer opciones en el menú).
@@ -982,7 +1140,7 @@
     OPCIONES_IMAGEN: valoresImagen,
     imagen: function (clave) { return estado.imagen[clave]; },
     setImagen: ajustarImagen,
-    resetImagen: function () { cargarImagen(true); guardarImagen(); },
+    resetImagen: function () { cargarImagen(true); guardarImagen(); aplicarEscena(true); },
     OPCIONES_ATENUACION: OPCIONES_ATENUACION,
     atenuacion: function () { return estado.atenuacion; },
     setAtenuacion: function (clave, valor) {
@@ -1002,6 +1160,33 @@
       aplicarBrillo();
     },
     misAmbientes: function () { return estado.misAmbientes; },
+    renameBuiltin: function (value) {
+      if (propia(estado.escena)) return;
+      nameScene(estado.escena, value);
+      SceneFiles.changed();
+    },
+    linkSource: function (id, source) {
+      var a = propia(id);
+      if (!a) return;
+      Object.assign(a, source);
+      guardar('misAmbientes', estado.misAmbientes);
+      try { localStorage.removeItem('ambiente.pending.' + id); } catch (ignore) {}
+      if (estado.escena === id) aplicarEscena();
+    },
+    bindLegacyFolders: function () {
+      if (estado.misAmbientes.some(function (a) { return /^art:\/\/(?:[0-9a-f]{24}|v2_[a-zA-Z0-9_-]+)$/.test(a.uri); })) {
+        estado.misAmbientes = estado.misAmbientes.map(normalizarAmbiente);
+        guardar('misAmbientes',estado.misAmbientes);
+      }
+    },
+    rememberPaths: function (folders) {
+      var paths = Object.create(null);
+      folders.forEach(function (f) { if (f.path) paths['art://' + Servers.legacy() + '/' + f.folder] = f.path; });
+      estado.misAmbientes.forEach(function (a) {
+        if (!a.path && paths[a.uri]) a.path = paths[a.uri];
+      });
+      guardar('misAmbientes', estado.misAmbientes);
+    },
     MODOS: MODOS,
     PASPARTUS: PASPARTUS,
     resumenAmbiente: resumenAmbiente,
@@ -1009,6 +1194,8 @@
     crearAmbiente: function (datos) {
       var id = 'mio-' + Date.now();
       datos.id = id;
+      if (estado.misAmbientes.some(function (a) { return a.uri === datos.uri && a.file === 'deambient.json'; }))
+        datos.file = 'deambient-' + id + '.json';
       estado.misAmbientes.push(normalizarAmbiente(datos));
       guardar('misAmbientes', estado.misAmbientes);
       return id;
@@ -1021,12 +1208,16 @@
         estado.misAmbientes[i] = normalizarAmbiente(a);
       });
       guardar('misAmbientes', estado.misAmbientes);
-      if (estado.escena === id) aplicarEscena();
+      if (estado.escena === id) {
+        if (cambios.items || cambios.modo || cambios.paspartu) aplicarEscena(true);
+        SceneFiles.changed();
+      }
     },
     cajaReloj: function () { return document.body.classList.contains('oculto') ? null : cajaReloj; },
     reservaClima: function () { return document.body.classList.contains('oculto') ? { arriba: 0, abajo: 0, izq: 0, der: 0 } : reservaClima(); },
     borrarAmbiente: function (id) {
       try {
+        ['reloj','panel','pending','lastImage','ubicacion'].forEach(function (key) { localStorage.removeItem('ambiente.'+key+'.'+id); });
         localStorage.removeItem('ambiente.imagen.' + id);
         localStorage.removeItem('ambiente.nowPlaying.' + id);
       } catch (ignore) {}
@@ -1038,7 +1229,8 @@
     ubicacion: function () { return estado.ubicacion; },
     setUbicacion: function (u) {
       estado.ubicacion = u;
-      guardar('ubicacion', u);
+      guardar('ubicacion.' + estado.escena, u);
+      SceneFiles.changed();
       $('clima-desc').textContent = u.nombre;
       actualizarClima();
     },
@@ -1079,8 +1271,7 @@
       case TECLA.ARRIBA: cambiarBrillo(0.1); break;
       case TECLA.ABAJO: cambiarBrillo(-0.1); break;
       case TECLA.OK:
-        estado.panelVisible = !estado.panelVisible;
-        document.body.classList.toggle('oculto', !estado.panelVisible);
+        App.toggleClock();
         break;
       case TECLA.RETURN: case TECLA.ESC: salir(); break;
       default: return;
@@ -1101,7 +1292,7 @@
     if (c.actual && Array.isArray(c.diario)) { ultimoClima = c.actual; diario = c.diario; }
   })();
   aplicarEscena();
-  aplicarReloj();
+  document.addEventListener('DOMContentLoaded', function () { SceneFiles.open(estado.escena, propia(estado.escena)); });
   requestAnimationFrame(dibujar);
   actualizarReloj();
   pintarClima();

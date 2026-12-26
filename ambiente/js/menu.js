@@ -16,10 +16,12 @@
   var items = [];
   // Buscadores del menú (ciudades y radios). estado: '', 'buscando', 'vacio', 'error'
   var busquedas = {
-    server: { texto: '', pista: 'maServer' },
+    field: { texto:'', pista:'confirmInput' },
     ciudad: { texto: '', estado: '', resultados: [], nivel: 'ubicacion', pista: 'buscarCiudad' },
     radio: { texto: '', estado: '', resultados: [], nivel: 'musica', pista: 'buscarRadio' }
   };
+  var selection, inputField;
+  var artPages = [], moving = -1, artRequest = 0;
   var medios = { estado: '', carpetas: [] };                // fotos y videos del USB; estado: '', 'buscando', 'listo'
   var nuevo = null;     // ambiente que se está creando: { carpeta, elegidos: [bool], modo, paspartu }
   var editando = null;  // id del ambiente propio que se está editando
@@ -183,7 +185,7 @@
           if (ev) detalle = ev.descargando !== undefined ? t.descargandoVideo(ev.descargando) : t.videoEnLinea;
         }
         items.push({
-          texto: e.nombre,
+          texto: e.nombre, storage:e.storage,
           detalle: detalle,
           marcado: e.id === App.escena(),
           accion: function () { App.setEscena(e.id); }
@@ -193,20 +195,188 @@
     };
   }
 
+  var serviceType, draftServer, searchResults, setupMessage, forgetting, busySetup, setupTicket = 0;
+  function serverMenu(type, t) {
+    var art = type === 'art', service = art ? Servers.selected(type) : Servers.find(type, NowPlaying.server());
+    return {texto:art ? t.serverArt : t.musicServer, icono:art ? 'carpeta' : 'musica',
+      detalle:service ? Servers.id(service) : art ? t.unset : t.musicHint,
+      sub:'servers', clave:type, alEntrar:function () { serviceType = type; }};
+  }
+  function serverRow(s, label) {
+    var active = Servers.selected('art');
+    return {texto:label || Servers.id(s), sub:'serverEdit', clave:Servers.id(s),
+      marcado:!label && (serviceType === 'art' ? active && Servers.id(s) === Servers.id(active) : Servers.address(s) === NowPlaying.server()),
+      alEntrar:function () {
+        draftServer = Servers.find(s.type, Servers.id(s)) || Object.assign({},s);
+        setupMessage = '';
+        busySetup = forgetting = false;
+      }};
+  }
+  function startSearch() {
+    var ticket = ++setupTicket;
+    searchResults = null;
+    Servers.discover(serviceType).then(function (results) {
+      if (ticket !== setupTicket || !abierto || nivel() !== 'serverSearch') return;
+      searchResults = results;
+      foco = 0;
+      pintar();
+    });
+  }
+  function setupError(e) {
+    var t = App.t();
+    return {denied:t.wrongKey, upstream:t.upstream, invalid:t.badService}[e.message] || t.noService;
+  }
+  function testServer(saveIt) {
+    if (busySetup) return;
+    var s = draftServer, ticket = ++setupTicket;
+    busySetup = true;
+    setupMessage = App.t().buscando;
+    Servers.test(s).then(function (count) {
+      if (ticket !== setupTicket || !abierto || nivel() !== 'serverEdit') return;
+      var t = App.t();
+      busySetup = false;
+      setupMessage = t.ma.connected + ' · ' + (s.type === 'ma' ? t.players : t.shares) + ' · ' + count;
+      if (saveIt) {
+        try { Servers.save(s); } catch (e) { setupMessage = t.storeError; pintar(); return; }
+        if (s.type === 'ma') NowPlaying.setServer(Servers.address(s),s);
+        else SceneFiles.serviceChanged(s,false);
+        atras();
+        App.aviso(setupMessage);
+      } else pintar();
+    }).catch(function (e) {
+      if (ticket !== setupTicket || !abierto || nivel() !== 'serverEdit') return;
+      busySetup = false;
+      setupMessage = setupError(e);
+      pintar();
+    });
+  }
+  function forgetServer() {
+    if (!forgetting) { forgetting = true; return; }
+    var s = draftServer;
+    try { Servers.save(s,true); } catch (e) { setupMessage = App.t().storeError; return; }
+    if (s.type === 'ma' && NowPlaying.server() === Servers.address(s)) NowPlaying.setServer('');
+    if (s.type === 'art') SceneFiles.serviceChanged(s,true);
+    atras();
+  }
+
+  var usb;
+  function usbItem(t) {
+    return {texto:t.usbImport, detalle:t.usbHint, icono:'usb', sub:'usbSetup', alEntrar:readUsb};
+  }
+  function readUsb() {
+    var state = usb = {busy:true, message:App.t().buscando};
+    UsbSettings.read().then(function (files) {
+      if (usb !== state) return;
+      state.busy = false;
+      state.files = files;
+      state.selection = files.length === 1 ? files[0] : null;
+      state.message = '';
+      foco = 0;
+      pintar();
+    }).catch(function (e) {
+      if (usb !== state) return;
+      state.busy = false;
+      state.message = e.message === 'file' ? App.t().usbInvalid : App.t().usbMissing;
+      pintar();
+    });
+  }
+  function importUsb() {
+    var state = usb, t = App.t(), services = state.selection.services;
+    if (state.busy) return;
+    state.busy = true;
+    state.message = t.buscando;
+    Promise.all(services.map(function (s) {
+      return Servers.test(s).catch(function (err) {
+        throw Error((s.type === 'art' ? t.serverArt : 'Music Assistant') + ' · ' + setupError(err));
+      });
+    })).then(function () {
+      if (usb !== state || !abierto || nivel() !== 'usbSetup') return;
+      try { Servers.saveAll(services); } catch (ignore) { throw Error(t.storeError); }
+      services.forEach(function (s) {
+        if (s.type === 'ma') NowPlaying.setServer(Servers.address(s),s);
+        else SceneFiles.serviceChanged(s,false);
+      });
+      atras();
+      App.aviso(t.usbDone);
+    }).catch(function (err) {
+      if (usb !== state) return;
+      state.busy = false;
+      state.message = err.message;
+      pintar();
+    });
+  }
+
   var NIVELES = {
+    usbSetup: function (t) {
+      if (usb.selection) {
+        items.push({seccion:usb.selection.label + ' · deambient.txt'});
+        usb.selection.services.forEach(function (s) {
+          items.push({texto:s.type === 'art' ? t.serverArt : 'Music Assistant',
+            detalle:Servers.id(s) + (s.player ? ' · ' + t.playerId + ' ' + s.player : ''), info:true});
+        });
+        if (!usb.busy) items.push({texto:t.usbApply, icono:'check', accion:importUsb});
+      } else if (usb.files) {
+        usb.files.forEach(function (file) {
+          items.push({texto:file.label, icono:'usb', accion:function () { usb.selection = file; foco = 0; }});
+        });
+      }
+      if (usb.message) items.push({texto:usb.message, info:true});
+      if (!usb.busy) items.push({texto:t.usbRetry, accion:readUsb});
+      return t.usbImport;
+    },
+
+    servers: function (t) {
+      items.push({texto:t.discover, detalle:t.searchHint, sub:'serverSearch', alEntrar:startSearch, inicio:true});
+      items.push(serverRow(Servers.blank(serviceType), t.addServer));
+      items.push(usbItem(t));
+      var saved = Servers.list(serviceType);
+      if (saved.length) items.push({seccion:t.savedServers});
+      saved.forEach(function (s) { items.push(serverRow(s)); });
+      if (serviceType === 'art' && Servers.selected('art'))
+        items.push({texto:t.browseArt, detalle:Servers.id(Servers.selected('art')), icono:'carpeta', sub:'artServer'});
+      return serviceType === 'art' ? t.serverArt : t.musicServer;
+    },
+    serverSearch: function (t) {
+      if (!searchResults) items.push({texto:t.buscando, info:true});
+      else {
+        if (!searchResults.length) items.push({texto:t.noResults, info:true});
+        searchResults.forEach(function (s) { items.push(serverRow(s)); });
+        items.push(serverRow(Servers.blank(serviceType), t.addServer));
+      }
+      return t.discover;
+    },
+    serverEdit: function (t) {
+      var s = draftServer;
+      items.push(editField('address', s.host), editField('port',s.port));
+      var password = editField('accessKey','');
+      password.valor = s.key ? t.storedKey : t.unset;
+      items.push(password);
+      items.push({texto:t.testService, detalle:setupMessage, accion:function () { testServer(false); }});
+      items.push({texto:t.useServer, accion:function () { testServer(true); }});
+      if (Servers.find(s.type,Servers.id(s))) items.push({texto:forgetting ? t.confirmForget : t.forgetServer,
+        peligro:true, accion:forgetServer});
+      if (busySetup) items.forEach(function (item) { item.sub = null; item.accion = null; });
+      return serviceType === 'art' ? t.serverArt : t.musicServer;
+    },
+
+
     raiz: function (t) {
       var r = App.reloj();
       items.push({ seccion: t.seccionAmbiente });
-      items.push({ texto: t.ambientes, icono: 'ambientes', valor: nombreEscenaActual(), sub: 'ambientes' });
+      items.push({ texto: t.ambientes, icono: 'ambientes', valor: nombreEscenaActual(), storage: (escenaActual() || {}).storage, sub: 'ambientes' });
       items.push({ texto: t.crearAmbiente, icono: 'crear', sub: 'crear' });
       items.push({ texto: t.localMusic, icono: 'musica', valor: nombreMusica(t), sub: 'musica' });
       items.push({ seccion: t.sceneOnly + ' · ' + nombreEscenaActual(), scope: true });
       if (window.NowPlaying) items.push({ texto: 'Music Assistant', icono: 'musica',
         valor: NowPlaying.enabled() ? t.si : t.no, sub: 'ma' });
-      items.push({ texto: t.picture, icono: 'brillo', valor: App.imagen('brillo') + '%', sub: 'imagen' });
-      items.push({ seccion: t.general });
+      items.push({ texto: t.seccionAjustes, icono: 'brillo', valor: App.imagen('brillo') + '%', sub: 'imagen' });
       items.push({ texto: t.relojClima, icono: 'reloj', valor: t.opciones.tipo[r.tipo], sub: 'reloj' });
       items.push({ texto: t.ubicacion, icono: 'ubicacion', valor: App.ubicacion().nombre, sub: 'ubicacion' });
+      if (escenaActual().propio) items.push({texto:t.sceneEdit, icono:'carpeta', sub:'editar',
+        alEntrar:function () { editando = App.escena(); }});
+      items.push({ texto:t.reloadProfile, icono:'carpeta', detalle:SceneFiles.detail(), accion:App.reloadScene });
+      items.push({ seccion: t.general });
+      items.push(usbItem(t));
       items.push({ texto: t.idioma, icono: 'idioma', valor: t.nombreIdioma, sub: 'idioma' });
       return t.menu;
     },
@@ -232,6 +402,10 @@
 
     // 1) Carpetas del USB con fotos y videos; abajo, los ambientes ya creados para editarlos.
     crear: function (t) {
+      var active = Servers.selected('art');
+      if (active) items.push({texto:t.browseArt, detalle:Servers.id(active) + ' · ' + t.originals,
+        icono:'carpeta', sub:'artServer'});
+      else items.push(serverMenu('art',t));
       if (medios.estado === 'buscando') items.push({ texto: t.buscandoFotos, info: true });
       if (medios.estado === 'listo' && !medios.carpetas.length) {
         items.push({ texto: t.sinFotos, info: true });
@@ -256,7 +430,7 @@
           items.push({
             texto: a.nombre,
             icono: a.modo,
-            detalle: App.resumenAmbiente(a),
+            storage: SceneFiles.storage(a), detalle: App.resumenAmbiente(a),
             sub: 'editar',
             clave: a.id,
             alEntrar: function () { editando = a.id; }
@@ -264,6 +438,49 @@
         });
       }
       return t.crearAmbiente;
+    },
+
+    artServer: function (t) {
+      var page = artPages[artPages.length - 1];
+      var linking = pila.indexOf('editar') >= 0;
+      if (page.saving) items.push({texto:t.savingProfile, info:true});
+      else if (!page.data) items.push({texto:t.loadingFolders, info:true});
+      else {
+        if (page.data.pictures && linking) items.push({texto:t.useFolder, detalle:t.linkHint,
+          icono:'carpeta', accion:function () {
+            var path = artPages.slice(1).map(function (p) { return p.name; }).join('/');
+            page.saving = true;
+            SceneFiles.connectFolder(page.id, path, page.server).then(function () {
+              page.saving = false;
+              if (!abierto || artPages[artPages.length - 1] !== page) return;
+              while (nivel() === 'artServer') atras();
+              App.aviso(t.fileSaved);
+            }).catch(function (error) {
+              page.saving = false;
+              if (!abierto || artPages[artPages.length - 1] !== page) return;
+              pintar();
+              App.aviso(error.message === 'mismatch' ? t.differentFiles :
+                error.message === 'conflict' ? t.fileConflict : t.noFolder);
+            });
+          }});
+        else if (page.data.pictures) items.push({texto:t.choosePictures, detalle:t.originals,
+          icono:'crear', accion:function () {
+            var ticket = ++artRequest;
+            SceneFiles.images(page.id,page.server).then(function (files) {
+              if (ticket !== artRequest || !abierto || nivel() !== 'artServer') return;
+              if (!files.length) return App.aviso(t.emptyFolder);
+              var path = artPages.slice(1).map(function (p) { return p.name; }).join('/');
+              nuevo = {carpeta:{nombre:page.name, path:path, uri:SceneFiles.sourceURI(page.id,page.server), archivos:files},
+                elegidos:files.map(function () {return true;}), modo:'pantalla', paspartu:'blanco'};
+              entrar('crear:elegir');
+            }).catch(function () { if (ticket === artRequest) App.aviso(t.noFolder); });
+          }});
+        page.data.folders.forEach(function (folder) {
+          items.push({texto:folder.name, icono:'carpeta', sub:'artServer', clave:folder.folder});
+        });
+        if (!items.length) items.push({texto:page.id ? t.emptyFolder : t.noShares, info:true});
+      }
+      return page.name || t.serverArt;
     },
 
     // 2) Qué fotos y videos de la carpeta se usan (todos, de entrada).
@@ -278,6 +495,7 @@
         sub: n ? 'crear:modo' : null,
         accion: n ? null : function () { App.aviso(t.nadaElegido); }
       });
+      items.push(editField('sceneName', nuevo.name || c.nombre, SceneFiles.storage(c)));
       items.push({
         texto: todos ? t.quitarTodo : t.marcarTodo,
         icono: 'check',
@@ -334,10 +552,17 @@
     editar: function (t) {
       var a = ambienteEditado();
       if (!a) { pila.pop(); claves.pop(); return NIVELES[nivel()](t); }
+      items.push(editField('sceneName',a.nombre,SceneFiles.storage(a)));
+      items.push({texto:t.chooseMedia, icono:'carpeta', valor:String(a.items.length), sub:'chooseMedia',
+        alEntrar:function () { selectFiles(a); }});
+      items.push({texto:t.editOrder, sub:'editOrder', alEntrar:function () {
+        if (App.escena() !== a.id) App.setEscena(a.id);
+        moving = -1;
+      }});
+      if (Servers.selected('art') && App.escena() === a.id && !/^art:/.test(a.uri))
+        items.push({texto:t.connectFolder, icono:'carpeta', sub:'artServer'});
       items.push({ texto: t.presentacion, icono: a.modo, valor: t.modos[a.modo], sub: 'editar:modo' });
-      if (a.modo !== 'pantalla') {
-        items.push({ texto: t.paspartu, icono: 'paspartu', valor: t.paspartus[a.paspartu], sub: 'editar:paspartu' });
-      }
+      items.push({ texto: t.paspartu, icono: 'paspartu', valor: t.paspartus[a.paspartu], sub: 'editar:paspartu' });
       items.push({ separador: true });
       items.push({
         texto: confirmarBorrado ? t.confirmarEliminar : t.eliminarAmbiente,
@@ -354,6 +579,40 @@
       });
       return a.nombre;
     },
+    field: function (t) {
+      items.push({buscar:'field'});
+      return t[inputField];
+    },
+    chooseMedia: function (t) {
+      var draft = selection;
+      if (!draft || !draft.files) {
+        items.push({texto:draft && draft.error ? t.noFolder : t.buscandoFotos, info:true});
+        return t.chooseMedia;
+      }
+      items.push({texto:t.saveScene, icono:'check', inicio:true, accion:function () {
+        var selected = draft.files.filter(function (_, i) {return draft.on[i];});
+        if (!selected.length) return App.aviso(t.nadaElegido);
+        if (App.escena() !== draft.id) App.setEscena(draft.id);
+        App.actualizarAmbiente(draft.id, {items:selected, includeNew:draft.includeNew});
+        atras();
+      }});
+      items.push({texto:t.allFuture, interruptor:draft.includeNew, accion:function () {
+        draft.includeNew = !draft.includeNew;
+        if (draft.includeNew) draft.on = draft.files.map(function () { return true; });
+      }});
+      var all = draft.on.every(Boolean);
+      items.push({texto:all ? t.quitarTodo : t.marcarTodo, accion:function () {
+        draft.on = draft.files.map(function () {return !all;});
+        if (all) draft.includeNew = false;
+      }});
+      draft.files.forEach(function (file, index) {
+        items.push({texto:SceneFiles.filename(file), marcado:draft.on[index], accion:function () {
+          draft.on[index] = !draft.on[index];
+          if (!draft.on[index]) draft.includeNew = false;
+        }});
+      });
+      return t.chooseMedia;
+    },
     'editar:modo': function (t) {
       var a = ambienteEditado();
       if (!a) { pila.pop(); claves.pop(); return NIVELES[nivel()](t); }
@@ -363,7 +622,7 @@
           icono: m,
           detalle: t.modosDetalle[m],
           marcado: a.modo === m,
-          accion: function () { App.actualizarAmbiente(a.id, { modo: m }); App.setEscena(a.id); }
+          accion: function () { if (App.escena() !== a.id) App.setEscena(a.id); App.actualizarAmbiente(a.id, { modo: m }); }
         });
       });
       return t.presentacion;
@@ -376,7 +635,7 @@
           texto: t.paspartus[p],
           color: COLOR_PASPARTU[p],
           marcado: a.paspartu === p,
-          accion: function () { App.actualizarAmbiente(a.id, { paspartu: p }); App.setEscena(a.id); }
+          accion: function () { if (App.escena() !== a.id) App.setEscena(a.id); App.actualizarAmbiente(a.id, { paspartu: p }); }
         });
       });
       return t.paspartu;
@@ -384,6 +643,7 @@
 
     reloj: function (t) {
       var r = App.reloj();
+      items.push({texto:t.showClock, interruptor:App.clockVisible(), accion:App.toggleClock});
       items.push({ texto: t.tipoReloj, icono: 'tipo', valor: t.opciones.tipo[r.tipo], sub: 'reloj:tipo' });
       items.push({ texto: t.fuente, icono: 'fuente', valor: t.opciones.fuente[r.fuente], sub: 'reloj:fuente' });
       items.push({ texto: t.tamano, icono: 'tamano', valor: t.opciones.tamano[r.tamano], sub: 'reloj:tamano' });
@@ -412,6 +672,7 @@
       var actual = escenaActual();
       if (actual && (actual.tipo === 'fotos' || actual.tipo === 'cuadros')) {
         items.push({ texto: t.intervalo, valor: duracionFoto(t, App.imagen('intervalo')), sub: 'intervalo' });
+        items.push({texto:t.order, valor:t.orderNames[App.imagen('order')], sub:'order'});
       }
       function opcion(k) {
         items.push({ texto: t[k], valor: valorImagen(k, App.imagen(k)), sub: 'imagen:' + k });
@@ -422,7 +683,35 @@
         accion: function () { App.setImagen('sombra', !App.imagen('sombra')); } });
       if (App.imagen('sombra')) ['intensidad', 'altura'].forEach(opcion);
       items.push({ texto: t.resetPicture, sub: 'imagen:reset' });
-      return t.picture;
+      if (actual && !actual.propio) items.push(editField('sceneName', actual.nombre));
+      items.push({seccion:t.general});
+      items.push(serverMenu('art',t));
+      items.push(usbItem(t));
+      return t.seccionAjustes;
+    },
+    order: function (t) {
+      SceneOrder.modes.forEach(function (mode) {
+        items.push({texto:t.orderNames[mode], marcado:App.imagen('order') === mode,
+          accion:function () { App.setImagen('order', mode); atras(); }});
+      });
+      if (escenaActual().propio) {
+        items.push({texto:t.editOrder, sub:'editOrder', alEntrar:function () { moving = -1; }});
+        items.push({texto:t.filesHint, info:true});
+      }
+      return t.order;
+    },
+    editOrder: function (t) {
+      var profile = App.sceneProfile();
+      items.push({seccion:moving < 0 ? t.moveFrom : t.moveTo});
+      (profile.files || []).forEach(function (name, i) {
+        items.push({texto:(i+1) + ' · ' + name, marcado:i === moving, accion:function () {
+          if (moving < 0) { moving = i; return; }
+          var from = moving;
+          moving = -1;
+          if (from !== i) App.movePicture(from, i);
+        }});
+      });
+      return t.editOrder;
     },
     intervalo: function (t) {
       App.INTERVALOS.forEach(function (v) {
@@ -435,7 +724,7 @@
       items.push({ texto: nombreEscenaActual(), info: true });
       items.push({ texto: t.keepPicture, accion: atras });
       items.push({ texto: t.resetPicture, peligro: true, accion: function () { App.resetImagen(); atras(); } });
-      return t.picture;
+      return t.seccionAjustes;
     },
 
     atenuacion: function (t) {
@@ -460,9 +749,16 @@
     'atenuacion:nivelInactivo': function (t) { opcionesAtenuacion('nivelInactivo'); return t.nivelInactivo; },
 
     ubicacion: function (t) {
+      items.push({texto:t.editLocation, sub:'editLocation'});
       itemsBusqueda('ciudad', t, itemCiudad);
       (S.ciudades || []).forEach(function (c) { items.push(itemCiudad(c)); });
       return t.ubicacion;
+    },
+
+    editLocation: function (t) {
+      var u = App.ubicacion();
+      items.push(editField('cityName',u.nombre), editField('latitude',u.lat), editField('longitude',u.lon));
+      return t.editLocation;
     },
 
     musica: function (t) {
@@ -504,8 +800,9 @@
     },
 
     ma: function (t) {
-      busquedas.server.texto = NowPlaying.server();
       NowPlaying.settings(items, t);
+      items.push(serverMenu('ma',t));
+      items.push(editField('playerId', NowPlaying.profile().player));
       return 'Music Assistant';
     },
 
@@ -550,6 +847,82 @@
     return nuevo.carpeta.archivos.filter(function (a, i) { return nuevo.elegidos[i]; });
   }
 
+  function selectFiles(a) {
+    var draft = selection = {id:a.id, includeNew:a.includeNew};
+    SceneFiles.media(a).then(function (files) {
+      if (!files.length) throw Error('empty');
+      var ranks = a.items.map(SceneFiles.filename);
+      function rank(f) {
+        var i = ranks.indexOf(SceneFiles.filename(f));
+        return i < 0 ? Infinity : i;
+      }
+      draft.files = files.sort(function (a,b) { return rank(a)-rank(b); });
+      draft.on = draft.files.map(function (f) { return a.includeNew || rank(f) !== Infinity; });
+    }).catch(function () { draft.error = true; }).then(function () {
+      if (abierto && nivel() === 'chooseMedia' && selection === draft) { foco = 0; pintar(); }
+    });
+  }
+
+  function editField(field, value, storage) {
+    return {texto:App.t()[field], storage:storage, valor:String(value), sub:'field', clave:field,
+      alEntrar:function () { inputField = field; busquedas.field.texto = String(value); }};
+  }
+
+  function saveField(value) {
+    var invalid = function () { App.aviso(App.t().invalidInput); };
+    value = value.trim();
+    if (inputField === 'address' || inputField === 'accessKey' || inputField === 'port') {
+      var s = draftServer;
+      if (inputField === 'accessKey') {
+        if (!/^[a-zA-Z0-9_-]{32,128}$/.test(value)) return invalid();
+        s.key = value;
+      } else {
+        var host = inputField === 'address' ? value.toLowerCase() : s.host;
+        var port = inputField === 'port' ? Number(value) : s.port;
+        if ((inputField === 'address' && !Servers.valid(host)) ||
+            (inputField === 'port' && (!/^[0-9]{1,5}$/.test(value) || port < 1 || port > 65535))) return invalid();
+        if (host !== s.host || port !== s.port) {
+          s.key = '';
+          delete s.player;
+          delete s.metadata;
+        }
+        s.host = host;
+        s.port = port;
+      }
+      setupMessage = '';
+      forgetting = false;
+      atras();
+      return;
+    }
+    if (inputField === 'playerId') {
+      NowPlaying.setPlayer(value);
+      atras();
+      return;
+    }
+    if (value.length > 120 || (!value && inputField !== 'sceneName')) return invalid();
+    if (inputField === 'sceneName') {
+      var parent = pila[pila.length - 2];
+      if (parent === 'crear:elegir') nuevo.name = value || nuevo.carpeta.nombre;
+      else if (parent === 'imagen') App.renameBuiltin(value);
+      else {
+        var folder = SceneFiles.storage(ambienteEditado()).replace(/\/+$/, '').split('/').pop();
+        if (!value && (!folder || folder === '…')) return invalid();
+        if (App.escena() !== editando) App.setEscena(editando);
+        App.actualizarAmbiente(editando, {nombre:value || folder});
+      }
+    } else {
+      var u = Object.assign({},App.ubicacion());
+      if (inputField === 'cityName') u.nombre = value;
+      else {
+        var latitude = inputField === 'latitude', n = Number(value.replace(',', '.'));
+        if (!isFinite(n) || Math.abs(n) > (latitude ? 90 : 180)) return invalid();
+        u[latitude ? 'lat' : 'lon'] = n;
+      }
+      App.setUbicacion(u);
+    }
+    atras();
+  }
+
   function ambienteEditado() {
     var l = App.misAmbientes();
     for (var i = 0; i < l.length; i++) if (l[i].id === editando) return l[i];
@@ -558,11 +931,13 @@
 
   function crearNuevo(t) {
     var c = nuevo.carpeta;
-    var lista = elegidos().map(function (a) { return { uri: a.uri, tipo: a.tipo }; });
-    var id = App.crearAmbiente({ nombre: c.nombre, uri: c.uri, items: lista, modo: nuevo.modo, paspartu: nuevo.paspartu });
+    var lista = elegidos().map(function (a) { return { uri: a.uri, name:SceneFiles.filename(a), tipo: a.tipo }; });
+    var name = nuevo.name || c.nombre;
+    var id = App.crearAmbiente({ nombre: name, uri: c.uri, path: c.path, items: lista, includeNew:lista.length === c.archivos.length, modo: nuevo.modo, paspartu: nuevo.paspartu });
     nuevo = null;
     App.setEscena(id);
-    App.aviso(t.creado(c.nombre));
+    App.aviso(t.creado(name));
+    artPages = [];
     // Muestra el ambiente nuevo dentro de "Mis ambientes", ya marcado.
     pila = ['raiz', 'ambientes', 'ambientes:mios'];
     claves = [null, null, null];
@@ -577,7 +952,7 @@
     if (!f) { pila = ['raiz']; claves = [null]; f = NIVELES.raiz; }
     var texto = f(t);
     var scope = $('menu-scene');
-    scope.hidden = pila[1] !== 'imagen' && pila[1] !== 'ma';
+    scope.hidden = ['imagen','ma','reloj','ubicacion','editar'].indexOf(pila[1]) < 0;
     if (!scope.hidden) {
       scope.textContent = t.sceneOnly + ' · ';
       var title = document.createElement('strong');
@@ -685,17 +1060,24 @@
       li.appendChild(span('icono', svg('buscar')));
       var campo = span('campo');
       var input = document.createElement('input');
-      input.type = 'text';
+      var secret = it.buscar === 'field' && inputField === 'accessKey';
+      input.type = secret ? 'password' : 'text';
+      input.spellcheck = false;
       input.id = 'buscar';
       input.setAttribute('data-tipo', it.buscar);
-      input.placeholder = App.t()[busquedas[it.buscar].pista];
+      input.placeholder = it.buscar === 'field' && inputField === 'playerId' ? App.t().autoPlayer : App.t()[busquedas[it.buscar].pista];
       input.value = busquedas[it.buscar].texto;
       input.setAttribute('autocomplete', 'off');
+      if (it.buscar === 'field') {
+        input.maxLength = secret ? 128 : 120;
+        if (secret || inputField === 'address' || inputField === 'port') input.placeholder = App.t()[inputField];
+      }
       input.addEventListener('input', programarCierre); // el teclado de la TV puede no enviar keydown
       campo.appendChild(input);
       var pista = document.createElement('small');
       pista.className = 'pista';
-      pista.textContent = it.buscar === 'server' ? App.t().maServer : App.t().pistaEspacio; // el teclado de la TV no tiene barra espaciadora
+      pista.textContent = secret ? App.t().keyHint : it.buscar === 'field' ?
+        (inputField === 'address' ? App.t().hostHint : App.t().confirmInput) : App.t().pistaEspacio; // el teclado de la TV no tiene barra espaciadora
       campo.appendChild(pista);
       li.appendChild(campo);
       li.className = clases.join(' ');
@@ -705,6 +1087,12 @@
     if (it.icono) li.appendChild(span('icono', svg(it.icono)));
     var texto = span('texto');
     texto.textContent = it.texto;
+    if (it.storage) {
+      var path = document.createElement('small');
+      path.className = 'storage';
+      path.textContent = it.storage;
+      texto.appendChild(path);
+    }
     if (it.fuente) texto.className += ' muestra-' + it.fuente;
     if (it.detalle) {
       var det = document.createElement('small');
@@ -875,6 +1263,7 @@
 
   function abrir() {
     abierto = true;
+    SceneFiles.resolveLegacyPaths();
     pila = ['raiz'];
     claves = [null];
     foco = 0;
@@ -896,6 +1285,10 @@
   function cerrar() {
     if (!abierto) return;
     abierto = false;
+    setupTicket++;
+    draftServer = usb = null;
+    artRequest++;
+    artPages = [];
     restaurarPrevias();
     var input = $('buscar');
     if (input) input.blur();
@@ -913,11 +1306,23 @@
 
   function entrar(sub, clave) {
     confirmarBorrado = false;
+    var focoAnterior = foco;
     pila.push(sub);
     claves.push(clave === undefined ? null : clave);
     foco = 0;
     lista.scrollTop = 0;
     if (sub === 'crear') buscarFotos();
+    if (sub === 'artServer') {
+      var page = {server:Servers.selected('art'), id:clave, name:clave ? items[focoAnterior].texto : ''};
+      artPages.push(page);
+      var ticket = ++artRequest;
+      SceneFiles.browse(clave,page.server).then(function (data) {
+        if (ticket !== artRequest || !abierto || nivel() !== sub) return;
+        page.data = data; foco = 0; pintar();
+      }).catch(function () {
+        if (ticket === artRequest && abierto && nivel() === sub) { atras(); App.aviso(clave ? App.t().noFolder : App.t().noServer); }
+      });
+    }
     if (sub === 'musica:usb') buscarMusicaUsb();
     // Empieza sobre la opción activa, si la hay.
     construir();
@@ -929,6 +1334,10 @@
     confirmarBorrado = false;
     if (pila.length === 1) { cerrar(); return; }
     var origen = pila.pop();
+    if (origen === 'serverEdit' || origen === 'serverSearch') setupTicket++;
+    if (origen === 'serverEdit') draftServer = null;
+    if (origen === 'usbSetup') usb = null;
+    if (origen === 'artServer') { artRequest++; artPages.pop(); }
     var claveOrigen = claves.pop();
     restaurarPrevias(); // descarta una vista previa que no se confirmó con OK
     construir();
@@ -952,17 +1361,18 @@
     var k = ev.keyCode;
     if (k === TECLA.OK || k === IME_LISTO) {
       input.blur();
-      if (input.getAttribute('data-tipo') === 'server') {
-        NowPlaying.setServer(input.value);
-        pintar();
+      if (input.getAttribute('data-tipo') === 'field') {
+        var value = input.value;
+        if (input.type === 'password') input.value = '';
+        saveField(value);
       } else buscar(input.getAttribute('data-tipo'), input.value);
     } else if (k === IME_CANCELAR || k === TECLA.ESC || k === TECLA.RETURN) {
       input.blur();
     } else if (k === TECLA.ABAJO || k === TECLA.ARRIBA) {
-      busquedas[input.getAttribute('data-tipo')].texto = input.value;
+      if (input.type !== 'password') busquedas[input.getAttribute('data-tipo')].texto = input.value;
       input.blur();
       mover(k === TECLA.ABAJO ? 1 : -1);
-    } else if (input.getAttribute('data-tipo') !== 'server' && k === TECLA.DER && input.value && input.selectionStart === input.value.length &&
+    } else if (input.getAttribute('data-tipo') !== 'field' && k === TECLA.DER && input.value && input.selectionStart === input.value.length &&
         input.selectionEnd === input.value.length && input.value.charAt(input.value.length - 1) !== ' ') {
       // ▶ con el cursor al final agrega un espacio (el teclado de la TV no lo tiene).
       input.value += ' ';
@@ -994,6 +1404,7 @@
     abrir: abrir,
     cerrar: cerrar,
     tecla: tecla,
+    musicOpen:function () { return abierto && nivel() === 'ma'; },
     abierto: function () { return abierto; },
     // No repinta mientras se escribe: rehacer la lista destruiría el buscador y su teclado.
     refrescar: function () { if (abierto && !escribiendo()) pintar(); }

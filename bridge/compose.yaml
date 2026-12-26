@@ -11,10 +11,14 @@ services:
     mem_limit: 96m
     cpus: 0.35
     environment:
-      BIND: 192.168.1.31
-      TV: 192.168.1.141
+      BIND: ${BIND:?}
+      TV: ${TV:?}
+      MA_BASE: ${MA_BASE:-http://127.0.0.1:8095}
+      MA_PORT: ${MA_PORT:-18765}
+      HEOS_ID: ${HEOS_ID:-}
       HEOS_HOST: ${HEOS_HOST:-}
     volumes:
       - ${HOME}/.local/share/deambient/ma.token:/ma.token:ro
       - ${HOME}/.local/share/deambient/tv.key:/tv.key:ro
       - ${HOME}/.local/share/deambient/control.key:/control.key:ro
+      - ${HOME}/.local/share/deambient/ha-webhook:/ha-webhook:ro

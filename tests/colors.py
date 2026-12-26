@@ -46,6 +46,8 @@ def test(browser, path, fallback):
         return {src:canvas.toDataURL(), titulo:color};
       }
       const items=[sample('#d22e16'),sample('#32e040')];
+      // Pixel comparisons require red first. Shuffle has a separate multi-pass test.
+      localStorage.setItem('ambiente.imagen.nga-paisajes', JSON.stringify({order:'sequence'}));
       Galerias.cargar=(g,done)=>done(items);
       App.setEscena('nga-paisajes');
     }""")

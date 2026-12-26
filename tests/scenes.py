@@ -11,8 +11,9 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         assert 'js/light.js' not in package.namelist()
         package.extractall(root)
     chrome = next((Path.home()/'.cache/ms-playwright').glob('chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell'))
-    browser = pw.chromium.launch(executable_path=chrome)
-    page = browser.new_page(viewport={'width':1920,'height':1080},device_scale_factor=.5)
+    browser = pw.chromium.launch_persistent_context(str(Path(root)/'profile'), executable_path=chrome,
+        viewport={'width':1920,'height':1080},device_scale_factor=.5)
+    page = browser.new_page()
     errors = []
     page.on('pageerror',lambda error: errors.append(str(error)))
     page.route('https://**/*',lambda r:r.abort())
@@ -44,14 +45,15 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     assert 'Nur für diese Szene · Polarlicht' in page.locator('#menu-scene').inner_text()
     keys(D,OK,D,OK,D,OK,D,OK,D,OK,D,OK,D,OK,D,OK,D)
     assert page.locator('#menu-scene').is_visible()
-    js("NowPlaying.setServer('192.168.1.42')")
+    js("""window.firstService = Servers.selected('ma'); Servers.save({type:'ma',host:'192.168.1.42',port:18765,key:'demo'.repeat(16)});
+       NowPlaying.setServer('192.168.1.42')""")
     a=pref('aurora')
-    assert a==dict(enabled=True,mode='off',player='A',changes=False,seconds=30,cover=False,
+    assert a==dict(enabled=True,mode='off',player='',metadata='auto',changes=False,seconds=30,cover=False,
                    progress=False,transparency=55,size=31,server='192.168.1.42'),a
     assert js("first.closed && !first.onmessage && !document.querySelector('#np.visible')")
     keys(BACK,BACK)
-    js("App.setEscena('minimal')")
-    assert js("NowPlaying.enabled() && NowPlaying.server()==='192.168.1.31'")
+    js("Servers.save(firstService);App.setEscena('minimal')")
+    assert js("NowPlaying.enabled() && NowPlaying.server()===Servers.address(firstService)")
     keys(R,D,D,D,OK,OK,BACK,BACK)
     b=pref('minimal')
     assert not b['enabled'] and b['seconds']==15 and b['mode']=='auto' and b['cover'] and b['progress']
@@ -79,6 +81,14 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
         js("lang=>App.setIdioma(lang)",lang)
         keys(R,D,D,D,D,OK)
         assert scope in page.locator('#menu-scene').inner_text()
+        assert page.locator('#menu-titulo').text_content()=={'de':'Einstellungen','en':'Settings','es':'Ajustes'}[lang]
+        assert js('''() => {
+          function check(reference, localized) {
+            return Object.keys(reference).every(k => typeof localized[k]===typeof reference[k] &&
+              (typeof reference[k] !== 'object' || check(reference[k],localized[k])));
+          }
+          return check(TEXTOS.en,App.t()) && App.t().orderNames.shuffle && !!App.t().choosePictures;
+        }''')
         assert page.locator('#menu-lista li.foco .texto').inner_text()==label
         menu=page.locator('#menu-lista').inner_text().lower()
         assert 'sensor' not in menu and 'lux' not in menu

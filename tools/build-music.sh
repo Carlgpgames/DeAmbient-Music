@@ -19,17 +19,35 @@ stage=$(mktemp -d "$PWD/build/package.XXXXXX")
 trap 'python3 -c "import shutil,sys;shutil.rmtree(sys.argv[1])" "$stage"' EXIT
 cp -R ambiente/. "$stage/"
 if [[ "${MUSIC_PUBLIC:-}" == 1 ]]; then
-  echo "// Public build. Add a private bridge key in a local build." > "$stage/js/ma-local.js"
+  echo "// Universal build. Configure local services on the TV." > "$stage/js/ma-local.js"
 else
 key="$D/control.key"
 test -f "$key" || key="$D/tv.key"
 python3 - "$key" "$stage/js/ma-local.js" <<'PY'
-import re,sys
+import ipaddress,re,sys
 from pathlib import Path
 key=Path(sys.argv[1]).read_text().strip()
 assert re.fullmatch('[0-9a-f]{64}',key)
-Path(sys.argv[2]).write_text("window.MA_KEY = '"+key+"';\n")
+cfg=dict(line.split('=',1) for line in Path('bridge/.env').read_text().splitlines() if '=' in line)
+ip=ipaddress.IPv4Address(cfg['BIND'])
+assert ip.is_private
+port=int(cfg.get('MA_PORT','18765'))
+Path(sys.argv[2]).write_text(f"window.MA_HOST = '{ip}'; window.MA_PORT = {port}; " + "window.MA_KEY = '"+key+"';\n")
 PY
+if [[ -s "$D/art.key" && -f gallery/.env ]]; then
+  python3 - "$D/art.key" "$stage/js/ma-local.js" <<'ART'
+import ipaddress,re,sys
+from pathlib import Path
+key=Path(sys.argv[1]).read_text().strip()
+assert re.fullmatch('[0-9a-f]{64}',key)
+ip=ipaddress.IPv4Address(re.search(r'^ART_BIND=(.+)$',Path('gallery/.env').read_text(),re.M)[1])
+assert ip.is_private
+cfg=dict(line.split('=',1) for line in Path('gallery/.env').read_text().splitlines() if '=' in line)
+port=int(cfg.get('ART_PORT','18766'))
+with Path(sys.argv[2]).open('a') as f:
+    f.write(f"window.ART_HOST = '{ip}'; window.ART_PORT = {port}; window.ART_KEY = '{key}';\n")
+ART
+fi
 fi
 "$T" package -t wgt -s DeAmbientMusic -- "$stage"
 pkg=$(find "$stage" -name '*.wgt' -print -quit)

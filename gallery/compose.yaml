@@ -1,0 +1,24 @@
+name: deambient-art
+services:
+  gallery:
+    build: .
+    network_mode: host
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    mem_limit: 80m
+    cpus: 0.50
+    environment:
+      BIND: ${ART_BIND:?}
+      TV: ${ART_TV:?}
+      ART_PORT: ${ART_PORT:-18766}
+      ART_LEGACY: ${ART_LEGACY:-${ART_SHARE:-Media}}
+    volumes:
+      - type: bind
+        source: ${ART_DIRECTORY:?}
+        target: /shares/${ART_SHARE:-Media}
+        bind:
+          create_host_path: false
+      - ${HOME}/.local/share/deambient/art.key:/art.key:ro

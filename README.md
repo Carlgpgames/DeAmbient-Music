@@ -1,6 +1,6 @@
 # DeAmbient Music
 
-**Art and music on your Samsung TV** · [Version 1.11.0](ambiente/config.xml) · [MIT license](LICENSE)
+**Art and music on your Samsung TV** · [Version 1.14.0](ambiente/config.xml) · [MIT license](LICENSE)
 
 DeAmbient Music displays artwork, photos and videos across your TV screen. Its optional Music Assistant overlay shows the current track while playback continues on your existing player.
 
@@ -14,7 +14,7 @@ This project builds on **[DeAmbient Mode](https://github.com/dropdream/DeAmbient
 
 Download the public WGT from the [latest release](https://github.com/Carlgpgames/DeAmbient-Music/releases/latest). Install it using [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) with developer mode enabled on your TV.
 
-The release package works as a standalone art display. It contains no private Music Assistant bridge key. To connect your own Music Assistant server, configure the bridge and create a local package using your own key as described in the [setup guide](README-Music.md).
+Version 1.14 supports setup on the TV with a universal WGT. Connect the local services through **Settings → Image server** and **Music Assistant → Track identification**, or choose **Import from USB** with a private `deambient.txt` at the root of the drive. See the [setup guide](README-Music.md#set-up-services-on-the-tv) for discovery, manual entry and USB export.
 
 The app uses the ID `AmbMusic01.DeAmbientMusic` and can coexist with the original DeAmbient Mode app. Keep the same signing profile when updating an existing installation. If your installer re-signs the package, use its existing profile to preserve update compatibility.
 
@@ -24,6 +24,7 @@ The app uses the ID `AmbMusic01.DeAmbientMusic` and can coexist with the origina
 - Optional Music Assistant overlay with track title, artist, album, cover, elapsed and remaining time, a progress bar and four quality bars when source information is available.
 - Per-scene image controls, including brightness, hue, saturation, contrast, night dimming, idle dimming and an optional bottom gradient.
 - Per-scene Music Assistant preferences, including player, server, visibility mode, track-change behavior, duration, cover, progress, transparency and size.
+- Original images from a manually selected server folder, editable JSON profiles and a remote-controlled picture order editor.
 - Configurable slideshow intervals from 10 seconds to 60 minutes, plus an option to keep the current image.
 - Customizable clocks and weather inherited from the original app.
 - English, German and Spanish menus.
@@ -36,8 +37,12 @@ Press **Right**, select a scene, then use the **This scene only** section. The s
 
 | Scope | Settings |
 | --- | --- |
-| Per scene | Image controls, slideshow timing, dimming and all Music Assistant preferences |
-| App-wide | Clock, weather, location, language and internal radio/USB playback |
+| Per scene | File selection, order, layout, image controls, slideshow timing, dimming, clock, weather location and all Music Assistant preferences |
+| App-wide | Language and internal radio/USB playback |
+
+After setting up the gallery service choose **Create scene → Browse server**, open a share and any subfolders, then select **Choose pictures**. The folder name is proposed as the scene name. The source path appears below the name even after renaming. Only folders you add become scenes. The private gallery service streams original files unchanged. See [Gallery and scene files](README-Music.md#gallery-and-scene-files) for setup, storage and format details.
+
+Open **Settings → Picture order** to choose shuffle, custom order, reverse or alphabetical order. Set the interval under **Settings → Change picture**. In **Edit scene** you can rename the scene, select files, include future files, move pictures or change the layout. Select a picture with OK and press OK again on its new position. A manual move activates custom order.
 
 Existing image settings are preserved when updating. Earlier global Music Assistant preferences provide the initial values for scenes without their own saved profile.
 
@@ -63,7 +68,7 @@ See the [setup guide](README-Music.md) for bridge configuration, local builds, s
 
 The repository contains the [TV app](ambiente/), the [local bridge](bridge/) and [tests](tests/). Build outputs, private keys and authentication tokens are excluded from Git.
 
-A local package may contain your bridge's private bridge key. Keep personalized packages private. Public release packages omit this key.
+Keep personalized packages and USB setup files private. The universal package contains no service keys.
 
 ## Credits and license
 

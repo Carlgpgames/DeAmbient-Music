@@ -4,7 +4,9 @@ cd "$(dirname "$0")/.."
 sdk="${TIZEN_HOME:-$HOME/tizen-studio}"
 sdb="$sdk/tools/sdb"
 cli="$sdk/tools/ide/bin/tizen"
-tv=192.168.1.141
+tv="${TV:-}"
+if [[ -z "$tv" && -f bridge/.env ]]; then tv=$(sed -n 's/^TV=//p' bridge/.env); fi
+: "${tv:?Set TV in the environment or bridge/.env}"
 app=AmbMusic01.DeAmbientMusic
 case "${1:-}" in
   deploy)
@@ -15,7 +17,7 @@ case "${1:-}" in
   *) echo "Usage: $0 deploy [verified.wgt] | original" >&2; exit 2 ;;
 esac
 "$sdb" connect "$tv:26101"
-"$sdb" devices | grep -E "^192\.168\.1\.141:26101[[:space:]]+device"
+"$sdb" devices | awk -v id="$tv:26101" '$1 == id && $2 == "device" {found=1} END {exit !found}'
 if [[ $1 == deploy ]]; then
   "$cli" install -n "$(basename "$package")" -s "$tv:26101" -- "$(dirname "$package")"
 fi

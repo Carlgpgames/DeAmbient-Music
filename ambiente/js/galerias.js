@@ -44,7 +44,7 @@
       return { src: 'https://api.nga.gov/iiif/' + o[0] + '/full/!1920,1080/0/default.jpg',
         titulo: o[1], fecha: o[2], autor: o[3], fuente: NOMBRES.nga };
     });
-    listo(obras.length ? null : new Error('vacio'), barajar(obras));
+    listo(obras.length ? null : new Error('vacio'), obras);
   }
   // ---------- Cleveland Museum of Art (Open Access, CC0) ----------
   function cleveland(g, listo) {
@@ -116,13 +116,13 @@
     if (g.fuente === 'nga') { nga(g, function (err, obras) { listo(obras && obras.length ? obras : null); }); return; }
     var cache = leerCache(g.id);
     var fresca = cache && cache.obras && cache.obras.length >= 8 && Date.now() - cache.t < DIAS_CACHE * 864e5;
-    if (fresca) { listo(barajar(cache.obras.slice())); return; }
+    if (fresca) { listo(cache.obras.slice()); return; }
     var fuente = FUENTES[g.fuente];
     if (!fuente) { listo(null); return; }
     fuente(g, function (err, obras) {
       if (!err && obras && obras.length) { guardarCache(g.id, obras); listo(obras); return; }
       // Sin conexión: usa la última lista guardada aunque sea antigua.
-      listo(cache && cache.obras && cache.obras.length ? barajar(cache.obras.slice()) : null);
+      listo(cache && cache.obras && cache.obras.length ? cache.obras.slice() : null);
     });
   }
 

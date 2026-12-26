@@ -57,7 +57,7 @@ with TemporaryDirectory() as root, sync_playwright() as pw:
     keys(UP)
     assert value('brillo')==90
     keys(RIGHT,DOWN,DOWN,DOWN,DOWN,OK)
-    assert page.locator('#menu-titulo').text_content()=='Bild je Szene'
+    assert page.locator('#menu-titulo').text_content()=='Einstellungen'
     keys(OK,UP,OK)
     assert value('brillo')==85
     keys(DOWN,OK,DOWN)

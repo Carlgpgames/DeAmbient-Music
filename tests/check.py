@@ -1,4 +1,4 @@
-"""Run from the repository root on gserver. Only reads MA and opens local browser pages."""
+"""Run from the repository root on the bridge host. Only reads MA and opens local browser pages."""
 import asyncio
 import json
 import sys
@@ -16,7 +16,8 @@ from bridge.server import Session, snapshot, cover
 
 home = Path.home()
 private = home/'.local/share/deambient'
-addr = 'ws://192.168.1.31:18765/tv'
+env = dict(line.split('=', 1) for line in Path('bridge/.env').read_text().splitlines() if '=' in line)
+addr = 'ws://%s:%s/tv' % (env['BIND'],env.get('MA_PORT','18765'))
 
 
 def isolated_proxy():

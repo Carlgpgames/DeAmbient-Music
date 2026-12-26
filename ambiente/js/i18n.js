@@ -1,4 +1,4 @@
-// Textos en español e inglés.
+// Textos en español, inglés y alemán.
 window.TEXTOS = {
   es: {
     dias: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
@@ -40,7 +40,7 @@ window.TEXTOS = {
     mostrarClima: 'Clima',
     formatoFecha: 'Formato de fecha',
     disenoClima: 'Diseño del clima',
-    si: 'Sí', no: 'No',
+    si: 'Activado', no: 'Desactivado',
     opciones: {
       tipo: { digital: 'Digital 24 h', digital12: 'Digital 12 h', porcelana: 'Porcelana', pronostico: 'Pronóstico',
         anillo: 'Anillo', cronografo: 'Cronógrafo', sector: 'Sector', orbital: 'Orbital', numeros: 'Números',
@@ -145,7 +145,7 @@ window.TEXTOS = {
       chubascos: 'Showers', nevadas: 'Snow showers', tormenta: 'Thunderstorm'
     },
     menu: 'Menu',
-    ambientes: 'Ambiences',
+    ambientes: 'Scenes',
     ubicacion: 'Location',
     idioma: 'Language',
     version: 'Version',
@@ -183,7 +183,7 @@ window.TEXTOS = {
     },
     detalleDiseno: { linea: 'Current weather, one line', tarjeta: 'Next to the clock',
       barra: 'Top or bottom, opposite the clock', columna: 'On one side, opposite the clock' },
-    crearAmbiente: 'Create ambience',
+    crearAmbiente: 'Create scene',
     buscandoFotos: 'Looking for photos and videos…',
     sinFotos: 'No photos or videos found',
     conectaUsb: 'Plug in a USB drive with photos or videos',
@@ -192,7 +192,7 @@ window.TEXTOS = {
     nFotos: function (n) { return n + (n === 1 ? ' photo' : ' photos'); },
     nVideos: function (n) { return n + (n === 1 ? ' video' : ' videos'); },
     eliminar: function (n) { return 'Delete “' + n + '”'; },
-    // Create and edit your own ambiences
+    // Create and edit your own scenes
     elegirArchivos: 'Choose what to show',
     continuar: 'Continue',
     nSeleccionados: function (n) { return n + ' selected'; },
@@ -209,13 +209,13 @@ window.TEXTOS = {
     },
     paspartu: 'Mat',
     paspartus: { blanco: 'White', crema: 'Cream', negro: 'Black' },
-    misAmbientes: 'My ambiences',
+    misAmbientes: 'My scenes',
     editar: 'Edit',
-    eliminarAmbiente: 'Delete ambience',
+    eliminarAmbiente: 'Delete scene',
     confirmarEliminar: 'Press OK again to delete',
-    creado: function (n) { return 'Ambience created: ' + n; },
+    creado: function (n) { return 'Scene created: ' + n; },
     eliminado: function (n) { return 'Deleted: ' + n; },
-    misAmbientes: 'My ambiences',
+    misAmbientes: 'My scenes',
     musica: 'Music',
     musicaApagada: 'Off',
     sinMusica: 'No music',
@@ -229,15 +229,15 @@ window.TEXTOS = {
     nCanciones: function (n) { return n + (n === 1 ? ' song' : ' songs'); },
     errorRadio: function (n) { return 'Could not play ' + n; },
     mostrarMusica: 'Music on screen',
-    grupos: { paisajes: 'Landscapes', animados: 'Animated backgrounds', arte: 'Art', espacio: 'Space', mios: 'My ambiences' },
+    grupos: { paisajes: 'Landscapes', animados: 'Animated backgrounds', arte: 'Art', espacio: 'Space', mios: 'My scenes' },
     nombreApp: 'DeAmbient Mode',
-    seccionAmbiente: 'Ambience',
+    seccionAmbiente: 'Scene',
     seccionAjustes: 'Settings',
     enPantalla: 'On screen',
     pistaEspacio: 'Use _ or . for a space · ▶ at the end adds one',
     cargandoGaleria: 'Loading gallery…',
     sinGaleria: 'Could not load the gallery (no connection). Retrying.',
-    sinVideo: 'The video for this ambience was not found',
+    sinVideo: 'The video for this scene was not found',
     descargandoVideo: function (p) { return 'Downloading to the TV… ' + p + '%'; },
     videoEnLinea: 'Streaming (will be saved to the TV)',
     // Dimming
@@ -259,6 +259,16 @@ window.TEXTOS = {
 };
 
 window.TEXTOS.de = Object.assign({}, window.TEXTOS.en, {
+  catalog:{
+    cascada:'Wasserfall im Dschungel', niebla:'Wasserfall im Nebel', islandia:'Island', bosque:'Wolkenwald',
+    arboles:'Bäume im Nebel', mar:'Ruhiges Meer', nubes:'Wolkenhimmel', atardecer:'Sonnenuntergang',
+    galaxia:'Galaxie', polvo:'Sternenstaub', hexagonos:'Sechseckiges Bokeh', bokeh:'Lichter im Bokeh',
+    dorado:'Goldenes Bokeh', particulas:'Partikelwellen', fluido:'Farbfluss', navidad:'Weihnachten',
+    'nga-paisajes':'Landschaften', 'nga-impresionismo':'Impressionismus', 'nga-marinas':'Meer und Flüsse',
+    'nga-naturalezas':'Stillleben und Blumen', 'nga-ciudades':'Städte und Architektur',
+    'cma-hokusai':'Holzschnitte von Hokusai', 'cma-destacadas':'Ausgewählte Gemälde',
+    'nasa-nebulosas':'Sternennebel', 'nasa-galaxias':'Galaxien', 'nasa-tierra':'Die Erde aus dem All'
+  },
   dias: ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],
   meses: ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],
   fecha: function (d, n, m) { return d + ', ' + n + '. ' + m; },
@@ -291,6 +301,7 @@ window.TEXTOS.de = Object.assign({}, window.TEXTOS.en, {
   detalleDiseno:{linea:'Aktuelles Wetter in einer Zeile',tarjeta:'Neben der Uhr',barra:'Oben oder unten gegenüber der Uhr',columna:'Seitlich gegenüber der Uhr'},
   crearAmbiente:'Szene erstellen', buscandoFotos:'Suche Fotos und Videos…', sinFotos:'Keine Fotos oder Videos gefunden',
   conectaUsb:'USB-Stick mit Fotos oder Videos anschliessen', soloEnTv:'Nur am TV verfügbar',
+  nVideos:function(n){return n+' Video'+(n===1?'':'s');},
   nFotos:function(n){return n+' Foto'+(n===1?'':'s');}, eliminar:function(n){return '„'+n+'“ löschen';},
   elegirArchivos:'Inhalte wählen', continuar:'Weiter', nSeleccionados:function(n){return n+' ausgewählt';},
   nadaElegido:'Mindestens ein Foto oder Video wählen', marcarTodo:'Alle wählen', quitarTodo:'Auswahl aufheben',
@@ -324,30 +335,27 @@ window.TEXTOS.en.ma = {
   progress:'Progress bar',transparency:'Transparency',connected:'Connected',playing:'Now playing',unknown:'Unknown track'
 };
 window.TEXTOS.es.ma = {
-  hint:'◀ Barra · ⏯ Pausar / continuar',channels:'canales',controlError:'Control de reproducción no disponible',bar:'Barra de reproducción',always:'Siempre',auto:'Automático',
+  hint:'◀ Barra · ⏯ Pausar / continuar',channels:'canales',controlError:'Control de reproducción no disponible',bar:'Barra de reproducción',always:'Siempre',auto:'Automática',
   player:'Reproductor',changes:'Mostrar al cambiar de pista',duration:'Duración',cover:'Portada',
   progress:'Barra de progreso',transparency:'Transparencia',connected:'Conectado',playing:'Reproduciendo',unknown:'Pista desconocida'
 };
-window.TEXTOS.de.maServer = 'Server-IP im Heimnetz · 192.168.1.x';
-window.TEXTOS.en.maServer = 'Local server IP · 192.168.1.x';
-window.TEXTOS.es.maServer = 'IP local del servidor · 192.168.1.x';
 Object.keys(window.TEXTOS).forEach(function (lang) { window.TEXTOS[lang].nombreApp = 'DeAmbient Music'; });
 
 Object.assign(window.TEXTOS.de, {
   localMusic: 'Interne Musik', localHint: 'Radio und USB am TV abspielen', baseVersion: 'Basis',
-  picture: 'Bild je Szene', tono: 'Farbton', saturacion: 'Sättigung', contraste: 'Kontrast',
+  tono: 'Farbton', saturacion: 'Sättigung', contraste: 'Kontrast',
   sombra: 'Verlauf unten', intensidad: 'Stärke', altura: 'Höhe',
   resetPicture: 'Bildwerte zurücksetzen', keepPicture: 'Werte behalten'
 });
 Object.assign(window.TEXTOS.en, {
   localMusic: 'Internal music', localHint: 'Play radio and USB audio on the TV', baseVersion: 'Based on',
-  picture: 'Scene picture', tono: 'Hue', saturacion: 'Saturation', contraste: 'Contrast',
+  tono: 'Hue', saturacion: 'Saturation', contraste: 'Contrast',
   sombra: 'Bottom gradient', intensidad: 'Strength', altura: 'Height',
   resetPicture: 'Reset picture settings', keepPicture: 'Keep settings'
 });
 Object.assign(window.TEXTOS.es, {
   localMusic: 'Música interna', localHint: 'Reproducir radio y USB en la TV', baseVersion: 'Base',
-  picture: 'Imagen por escena', tono: 'Tono', saturacion: 'Saturación', contraste: 'Contraste',
+  tono: 'Tono', saturacion: 'Saturación', contraste: 'Contraste',
   sombra: 'Degradado inferior', intensidad: 'Intensidad', altura: 'Altura',
   resetPicture: 'Restablecer imagen', keepPicture: 'Conservar ajustes'
 });
@@ -359,3 +367,111 @@ Object.assign(window.TEXTOS.es, { intervalo: 'Cambio de imagen', fija: 'No cambi
 Object.assign(window.TEXTOS.de, { sceneOnly: 'Nur für diese Szene', general: 'Allgemein' });
 Object.assign(window.TEXTOS.en, { sceneOnly: 'This scene only', general: 'General' });
 Object.assign(window.TEXTOS.es, { sceneOnly: 'Solo esta escena', general: 'General' });
+
+Object.assign(window.TEXTOS.de, {
+  connectFolder:'Mit Serverordner verbinden', useFolder:'Diesen Ordner verbinden',
+  differentFiles:'Nicht alle Bilder sind in diesem Ordner vorhanden.', savingProfile:'Szenendatei wird gespeichert…',
+  linkHint:'Die Szene verwendet danach die Bilder und die JSON-Datei in diesem Ordner.',
+  loadingFolders:'Ordner werden geladen…', choosePictures:'Bilder auswählen', emptyFolder:'Keine Bilder oder Unterordner',
+  noShares:'Keine Freigaben verfügbar', live:'LIVE',
+  serverArt:'Bildserver', browseArt:'Server durchsuchen', order:'Bildreihenfolge',
+  orderNames:{sequence:'Eigene Reihenfolge', shuffle:'Zufällig (Shuffle)', name:'Name A–Z', reverse:'Umgekehrt'},
+  fileSaved:'Synchronisiert', fileLocal:'Nur auf dem TV', fileConflict:'Datei extern geändert',
+  reloadProfile:'Szenendatei neu laden', originals:'Originaldateien', noServer:'Bildserver nicht erreichbar',
+  filesHint:'Dateiauswahl und Reihenfolge lassen sich auch in der JSON-Datei ändern.'
+});
+Object.assign(window.TEXTOS.en, {
+  connectFolder:'Connect to server folder', useFolder:'Use this folder',
+  differentFiles:'Some pictures are missing from this folder.', savingProfile:'Saving scene file…',
+  linkHint:'The scene will use the pictures and JSON file in this folder.',
+  loadingFolders:'Loading folders…', choosePictures:'Choose pictures', emptyFolder:'No pictures or subfolders',
+  noShares:'No shares available', live:'LIVE',
+  serverArt:'Image server', browseArt:'Browse server', order:'Picture order',
+  orderNames:{sequence:'Custom order', shuffle:'Shuffle', name:'Name A–Z', reverse:'Reverse'},
+  fileSaved:'Synced', fileLocal:'TV only', fileConflict:'File changed externally',
+  reloadProfile:'Reload scene file', originals:'Original files', noServer:'Image server unavailable',
+  filesHint:'Selection and order can also be edited in the JSON file.'
+});
+Object.assign(window.TEXTOS.es, {
+  connectFolder:'Vincular a carpeta del servidor', useFolder:'Vincular esta carpeta',
+  differentFiles:'Faltan imágenes en esta carpeta.', savingProfile:'Guardando el archivo del ambiente…',
+  linkHint:'El ambiente usará las imágenes y el archivo JSON de esta carpeta.',
+  loadingFolders:'Cargando carpetas…', choosePictures:'Elegir imágenes', emptyFolder:'No hay imágenes ni subcarpetas',
+  noShares:'No hay carpetas compartidas disponibles', live:'EN DIRECTO',
+  serverArt:'Servidor de imágenes', browseArt:'Explorar servidor', order:'Orden de imágenes',
+  orderNames:{sequence:'Personalizado', shuffle:'Aleatorio', name:'Nombre A–Z', reverse:'Inverso'},
+  fileSaved:'Sincronizado', fileLocal:'Solo en TV', fileConflict:'Archivo modificado',
+  reloadProfile:'Recargar archivo', originals:'Originales', noServer:'Servidor no disponible',
+  filesHint:'También puedes editar la selección y el orden en el archivo JSON.'
+});
+Object.assign(window.TEXTOS.de, { editOrder:'Bilder verschieben', moveFrom:'Bild mit OK auswählen', moveTo:'Zielposition mit OK bestätigen' });
+Object.assign(window.TEXTOS.en, { editOrder:'Reorder pictures', moveFrom:'Select a picture with OK', moveTo:'Confirm the new position with OK' });
+Object.assign(window.TEXTOS.es, { editOrder:'Mover fotos', moveFrom:'Elige una foto con OK', moveTo:'Confirma su posición con OK' });
+Object.assign(window.TEXTOS.de, { sceneEdit:'Szene bearbeiten', sceneName:'Szenenname', chooseMedia:'Dateiauswahl',
+  allFuture:'Neue Dateien automatisch aufnehmen', saveScene:'Auswahl speichern', showClock:'Uhr einblenden',
+  editLocation:'Ort manuell eingeben', cityName:'Ortsname', latitude:'Breitengrad', longitude:'Längengrad',
+  confirmInput:'Mit OK speichern', invalidInput:'Ungültige Eingabe', noFolder:'Ordner nicht erreichbar' });
+Object.assign(window.TEXTOS.en, { sceneEdit:'Edit scene', sceneName:'Scene name', chooseMedia:'Choose files',
+  allFuture:'Include new files automatically', saveScene:'Save selection', showClock:'Show clock',
+  editLocation:'Enter location manually', cityName:'Location name', latitude:'Latitude', longitude:'Longitude',
+  confirmInput:'Press OK to save', invalidInput:'Invalid value', noFolder:'Folder unavailable' });
+Object.assign(window.TEXTOS.es, { sceneEdit:'Editar ambiente', sceneName:'Nombre del ambiente', chooseMedia:'Elegir archivos',
+  allFuture:'Incluir nuevos archivos', saveScene:'Guardar selección', showClock:'Mostrar reloj',
+  editLocation:'Introducir ubicación', cityName:'Localidad', latitude:'Latitud', longitude:'Longitud',
+  confirmInput:'OK para guardar', invalidInput:'Valor no válido', noFolder:'Carpeta no disponible' });
+Object.assign(window.TEXTOS.de, { playerId:'Player-ID', autoPlayer:'Automatisch' });
+Object.assign(window.TEXTOS.en, { playerId:'Player ID', autoPlayer:'Automatic' });
+Object.assign(window.TEXTOS.es, { playerId:'ID del reproductor', autoPlayer:'Automático' });
+
+Object.assign(window.TEXTOS.de, {
+  musicServer:'Titelerkennung', metadata:'Titelquelle', queueTitle:'Warteschlange', playerTitle:'Player-Metadaten',
+  discover:'Server automatisch suchen', addServer:'Server manuell hinzufügen', savedServers:'Gespeicherte Server',
+  noResults:'Kein Dienst gefunden. Adresse manuell eingeben.', address:'IP-Adresse oder Hostname', port:'Port',
+  accessKey:'Zugriffsschlüssel', keyHint:'Lokaler Dienstschlüssel, kein HA-Token', testService:'Verbindung testen',
+  useServer:'Speichern und verwenden', forgetServer:'Server entfernen', confirmForget:'Erneut OK zum Entfernen',
+  unset:'Nicht eingerichtet', wrongKey:'Zugriff verweigert. Schlüssel und TV-Adresse prüfen.',
+  upstream:'Bridge erreichbar, Music Assistant nicht erreichbar', shares:'Freigaben', players:'Player',
+  badService:'Lokale Adresse, Port und Zugriffsschlüssel prüfen', storeError:'Speichern auf dem TV fehlgeschlagen',
+  musicHint:'Verbindung zur lokalen Music-Assistant-Bridge', searchHint:'Sucht lokale DeAmbient-Dienste',
+  storedKey:'Hinterlegt', hostHint:'Lokale IPv4-Adresse oder lokaler DNS-Name', noService:'Dienst nicht erreichbar'
+});
+Object.assign(window.TEXTOS.en, {
+  musicServer:'Track identification', metadata:'Title source', queueTitle:'Queue', playerTitle:'Player metadata',
+  discover:'Find servers automatically', addServer:'Add server manually', savedServers:'Saved servers',
+  noResults:'No service found. Enter the address manually.', address:'IP address or hostname', port:'Port',
+  accessKey:'Access key', keyHint:'Local service key, never an HA token', testService:'Test connection',
+  useServer:'Save and use', forgetServer:'Remove server', confirmForget:'Press OK again to remove',
+  unset:'Not configured', wrongKey:'Access denied. Check the key and TV address.',
+  upstream:'Bridge connected, Music Assistant unavailable', shares:'Shares', players:'Players',
+  badService:'Check local address, port and access key', storeError:'Could not save on the TV',
+  musicHint:'Connect to the local Music Assistant bridge', searchHint:'Find local DeAmbient services',
+  storedKey:'Saved', hostHint:'Local IPv4 address or local DNS name', noService:'Service unavailable'
+});
+Object.assign(window.TEXTOS.es, {
+  musicServer:'Identificación de pistas', metadata:'Fuente del título', queueTitle:'Cola', playerTitle:'Metadatos del reproductor',
+  discover:'Buscar servidores automáticamente', addServer:'Añadir servidor manualmente', savedServers:'Servidores guardados',
+  noResults:'No se encontró el servicio. Introduce la dirección.', address:'Dirección IP o nombre de host', port:'Puerto',
+  accessKey:'Clave de acceso', keyHint:'Clave del servicio local, nunca un token de HA', testService:'Probar conexión',
+  useServer:'Guardar y usar', forgetServer:'Eliminar servidor', confirmForget:'Pulsa OK de nuevo para eliminar',
+  unset:'Sin configurar', wrongKey:'Acceso denegado. Revisa la clave y la dirección del televisor.',
+  upstream:'Puente conectado, Music Assistant no disponible', shares:'Carpetas compartidas', players:'Reproductores',
+  badService:'Revisa la dirección local, el puerto y la clave', storeError:'No se pudo guardar en el televisor',
+  musicHint:'Conexión al puente local de Music Assistant', searchHint:'Busca servicios locales de DeAmbient',
+  storedKey:'Guardada', hostHint:'Dirección IPv4 local o nombre DNS local', noService:'Servicio no disponible'
+});
+
+Object.assign(window.TEXTOS.de, {
+  usbImport:'Von USB importieren', usbHint:'deambient.txt im Hauptverzeichnis',
+  usbMissing:'Keine deambient.txt auf dem USB-Stick gefunden', usbInvalid:'deambient.txt ist ungültig oder nicht lesbar',
+  usbApply:'Verbindungen prüfen und übernehmen', usbDone:'Verbindungen importiert', usbRetry:'Erneut suchen'
+});
+Object.assign(window.TEXTOS.en, {
+  usbImport:'Import from USB', usbHint:'deambient.txt in the root directory',
+  usbMissing:'No deambient.txt found on the USB drive', usbInvalid:'Invalid or unreadable deambient.txt',
+  usbApply:'Test and import connections', usbDone:'Connections imported', usbRetry:'Search again'
+});
+Object.assign(window.TEXTOS.es, {
+  usbImport:'Importar desde USB', usbHint:'deambient.txt en el directorio raíz',
+  usbMissing:'No se encontró deambient.txt en el USB', usbInvalid:'deambient.txt no es válido o no se puede leer',
+  usbApply:'Probar e importar conexiones', usbDone:'Conexiones importadas', usbRetry:'Volver a buscar'
+});

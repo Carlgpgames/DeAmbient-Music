@@ -25,7 +25,13 @@ print('HA',matches[0], '→',target)
 if args.check or matches[0] == target:
     raise SystemExit(0)
 if args.target == 'music':
-    with urlopen('http://192.168.1.141:8001/api/v2/applications/'+target, timeout=4) as r:
+    env = Path(__file__).resolve().parents[1]/'bridge/.env'
+    tv = os.environ.get('TV')
+    if not tv and env.is_file():
+        tv = next((line[3:].strip() for line in env.read_text().splitlines() if line.startswith('TV=')), None)
+    if not tv:
+        raise SystemExit('Set TV in the environment or bridge/.env')
+    with urlopen(f'http://{tv}:8001/api/v2/applications/'+target, timeout=4) as r:
         app = json.load(r)
     if app.get('id') != target or not app.get('visible') or not app.get('running'):
         raise SystemExit('DeAmbient Music muss am TV sichtbar sein.')

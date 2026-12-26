@@ -70,7 +70,7 @@
         var tipo = tipoDeArchivo(f.name, tipos);
         if (tipo) archivos.push({ uri: f.toURI(), titulo: sinExtension(f.name), tipo: tipo });
       });
-      if (archivos.length) resultado.push({ nombre: dir.name, origen: 'usb', uri: dir.toURI(), archivos: archivos });
+      if (archivos.length) resultado.push({ nombre: dir.name, origen: 'usb', path: dir.fullPath, uri: dir.toURI(), archivos: archivos });
       if (profundidad <= 0 || !subdirs.length) { listo(); return; }
       var pendientes = subdirs.length;
       subdirs.forEach(function (s) {
@@ -105,6 +105,7 @@
           destino = porCarpeta[k] = { nombre: c.nombre, origen: c.origen, uri: c.uri, archivos: [], vistos: {} };
           orden.push(destino);
         }
+        if (c.path) destino.path = c.path;
         c.archivos.forEach(function (a) {
           var ka = clave(a.uri);
           if (destino.vistos[ka] || destino.archivos.length >= MAX_ARCHIVOS) return;

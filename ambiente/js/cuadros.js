@@ -12,7 +12,7 @@
   var SEPARACION = 70;   // entre cuadros de la galería
   var MAX_GALERIA = 3;
 
-  var escena = null, piezas = [], idx = -1, seg = 60;
+  var escena = null, piezas = [], deck, seg = 60;
   var gen = 0;           // cambia al iniciar/detener: descarta cargas de un ambiente anterior
   var temporizador = null, proximo = 0, fallos = 0;
   var slots = [];        // { nodo, medio, w, h, pendiente, carga }
@@ -179,8 +179,7 @@
 
   function elegir(i) {
     for (var n = 0; n < piezas.length; n++) {
-      idx = (idx + 1) % piezas.length;
-      var p = piezas[idx];
+      var p = deck.next();
       if (p.tipo === 'video' && escena.modo === 'galeria' && hayOtroVideo(i)) continue;
       return p;
     }
@@ -204,6 +203,7 @@
         return;
       }
       fallos = 0;
+      deck.shown(p);
       poner(i, m, w, h);
       if (m.tagName !== 'VIDEO') return;
       var unico = piezas.length === 1;
@@ -248,7 +248,7 @@
     escena = e;
     piezas = e.piezas || [];
     seg = segundos === 0 ? 0 : segundos || 60;
-    idx = -1;
+    deck = SceneOrder.deck(e.id, piezas, e.order, e.modo === 'galeria' ? MAX_GALERIA : 1);
     fallos = 0;
     proximo = 0;
     cont.className = 'paspartu-' + (e.paspartu || 'blanco');

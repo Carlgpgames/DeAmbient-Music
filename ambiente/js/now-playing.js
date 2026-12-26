@@ -3,10 +3,10 @@
   'use strict';
   var legacy = 'ambiente.nowPlaying', key, cfg, $ = function (id) { return document.getElementById('np' + id); };
   var defaults = { enabled: false, mode: 'auto', changes: true, seconds: 10, cover: true,
-    progress: true, transparency: 25, size: 26, server: '192.168.1.31', player: '' };
-  function scene(id) {
+    progress: true, transparency: 25, size: 26, server:'', player:'', metadata:'auto' };
+  function scene(id, reload) {
     var next = legacy + '.' + id;
-    if (key === next) return;
+    if (key === next && !reload) return;
     key = next;
     var saved, previous = cfg;
     try {
@@ -17,14 +17,22 @@
     Object.keys(defaults).forEach(function (k) {
       if (saved && typeof saved[k] === typeof defaults[k]) cfg[k] = saved[k];
     });
-    if (!validServer(cfg.server)) cfg.server = defaults.server;
+    var preferred = Servers.selected('ma');
+    if (!cfg.server && preferred) cfg.server = Servers.address(preferred);
+    var service = Servers.find('ma',cfg.server);
+    if (service) {
+      if ((!saved || saved.player === undefined) && service.player) cfg.player = service.player;
+      if ((!saved || saved.metadata === undefined) && service.metadata) cfg.metadata = service.metadata;
+    }
+    if (['auto','queue','player'].indexOf(cfg.metadata) < 0) cfg.metadata = 'auto';
+    if (['off','auto','always'].indexOf(cfg.mode) < 0) cfg.mode = defaults.mode;
+    if ([5,10,15,30].indexOf(cfg.seconds) < 0) cfg.seconds = defaults.seconds;
+    if ([10,25,40,55,70].indexOf(cfg.transparency) < 0) cfg.transparency = defaults.transparency;
+    if ([22,26,31].indexOf(cfg.size) < 0) cfg.size = defaults.size;
     if (previous && Object.keys(defaults).every(function (k) { return previous[k] === cfg[k]; })) return;
     players = {};
     delay = 1000;
     connect();
-  }
-  function validServer(value) {
-    return /^192\.168\.1\.[1-9]\d?\d?$/.test(value) && Number(value.split('.')[3]) < 255;
   }
   var socket, retry, timeout, ticker, hideTimer, delay = 1000;
   var state = {}, players = {}, since = 0, shown = false, online = false;
@@ -39,7 +47,7 @@
     var pos = (state.elapsed || 0) + (state.state === 'playing' ? (performance.now() - since) / 1000 : 0);
     if (length) pos = Math.min(length, pos);
     $('-elapsed').textContent = clock(pos);
-    $('-left').textContent = length ? '−' + clock(length - Math.floor(pos)) : 'LIVE';
+    $('-left').textContent = length ? '−' + clock(length - Math.floor(pos)) : App.t().live;
     $('-track').hidden = !cfg.progress || !length;
     $('-progress').style.transform = 'scaleX(' + (length ? pos / length : 0) + ')';
   }
@@ -58,8 +66,7 @@
     }
   }
   function refreshMenu() {
-    if (window.Menu && Menu.abierto() && document.getElementById('buscar') &&
-        document.getElementById('buscar').getAttribute('data-tipo') === 'server') Menu.refrescar();
+    if (window.Menu && Menu.musicOpen()) Menu.refrescar();
   }
   function quality(info) {
     var level = info && info.level || 0, meter = $('-meter');
@@ -156,12 +163,15 @@
   function connect() {
     reset();
     if (window.Musica) Musica.actualizarTeclas();
-    if (!cfg.enabled || document.hidden || !window.MA_KEY) return;
+    var server = Servers.find('ma', cfg.server);
+    if (!cfg.enabled || document.hidden || !server) return;
     try {
-      socket = new WebSocket('ws://' + cfg.server + ':18765/tv');
+      socket = new WebSocket('ws://' + Servers.id(server) + '/tv');
       timeout = setTimeout(reconnect, 14000);
       socket.onopen = function () {
-        socket.send(JSON.stringify({ key: window.MA_KEY, player: cfg.player, cover: cfg.cover && cfg.mode !== 'off' }));
+        var hello = {key:server.key, player:cfg.player, cover:cfg.cover && cfg.mode !== 'off'};
+        if (cfg.metadata !== 'auto') hello.metadata = cfg.metadata;
+        socket.send(JSON.stringify(hello));
       };
       socket.onmessage = function (event) {
         try {
@@ -179,7 +189,8 @@
   function save(k, value) {
     cfg[k] = value;
     try { localStorage.setItem(key, JSON.stringify(cfg)); } catch (ignore) {}
-    if (['server', 'enabled', 'mode', 'player', 'cover'].indexOf(k) !== -1) connect();
+    SceneFiles.changed();
+    if (['server', 'enabled', 'mode', 'player', 'cover', 'metadata'].indexOf(k) !== -1) connect();
     else if (shown) { render(); show(true); }
   }
   function settings(items, t) {
@@ -194,10 +205,11 @@
     }
     toggle('enabled', 'Music Assistant', m.hint);
     option('mode', m.bar, ['off', 'always', 'auto'], [t.no, m.always, m.auto]);
-    var ids = [''].concat(Object.keys(players));
+    var choices = online ? players : Servers.players(Servers.find('ma',cfg.server));
+    var ids = [''].concat(Object.keys(choices));
     if (ids.indexOf(cfg.player) < 0) ids.push(cfg.player);
     option('player', m.player, ids, ids.map(function (id) {
-      return id ? players[id] || id : m.auto + (players['587783247'] ? ' · Denon' : '');
+      return id ? choices[id] || id : t.autoPlayer;
     }));
     toggle('changes', m.changes);
     option('seconds', m.duration, [5, 10, 15, 30], ['5 s', '10 s', '15 s', '30 s']);
@@ -206,18 +218,23 @@
     option('transparency', m.transparency, [10, 25, 40, 55, 70], ['10%', '25%', '40%', '55%', '70%']);
     option('size', t.tamano, [22, 26, 31], [t.opciones.tamano.pequeno, t.opciones.tamano.mediano, t.opciones.tamano.grande]);
     items.push({ seccion: online ? m.connected : cfg.enabled ? t.sinConexion : t.no });
-    items.push({ buscar: 'server' });
+    option('metadata', t.metadata, ['auto','queue','player'], [t.autoPlayer,t.queueTitle,t.playerTitle]);
   }
   window.NowPlaying = {
     scene: scene,
+    profile: function () { return Object.assign({}, cfg); },
     mediaKey: mediaKey,
     settings: settings,
     enabled: function () { return cfg.enabled; },
     server: function () { return cfg.server; },
-    setServer: function (value) {
-      value = value.trim();
-      if (validServer(value)) save('server', value);
-      else App.aviso(App.t().maServer, 3000);
+    setPlayer: function (value) { save('player',value); },
+    setServer: function (value, imported) {
+      if (value && !Servers.find('ma',value)) return;
+      if (cfg.server !== value) cfg.player = '';
+      if (imported && typeof imported.player === 'string') cfg.player = imported.player;
+      if (imported && imported.metadata) cfg.metadata = imported.metadata;
+      players = {};
+      save('server', value);
     },
     toggle: function () {
       if (!cfg.enabled || cfg.mode === 'off') return false;

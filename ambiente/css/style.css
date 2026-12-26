@@ -523,6 +523,12 @@ body.reloj-analogico.con-digital #fecha { margin-top: calc(12px * var(--escala))
   overflow: hidden;
   text-overflow: ellipsis;
 }
+#menu-lista .texto small.storage {
+  font-size: 22px;
+  color: #b9c9dd;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
 #menu-lista .texto small.activo { color: var(--m-acento); }
 #menu-lista .valor {
   flex: none;
